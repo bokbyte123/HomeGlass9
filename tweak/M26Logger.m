@@ -6,15 +6,15 @@
 #include <time.h>
 
 static NSString *const kM26LogDirPath = @"/var/mobile/Library/Logs";
-static NSString *const kM26LogFilePath = @"/var/mobile/Library/Logs/Mini26Home.log";
-static NSString *const kM26LogBackupPath = @"/var/mobile/Library/Logs/Mini26Home.log.1";
+static NSString *const kM26LogFilePath = @"/var/mobile/Library/Logs/HomeGlass9.log";
+static NSString *const kM26LogBackupPath = @"/var/mobile/Library/Logs/HomeGlass9.log.1";
 static const off_t kM26MaxLogSizeBytes = 512 * 1024; // 512 KB
 
 static dispatch_queue_t M26LoggerQueue(void) {
     static dispatch_queue_t queue = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        queue = dispatch_queue_create("com.mini26home.logger", DISPATCH_QUEUE_SERIAL);
+        queue = dispatch_queue_create("com.homeglass9.logger", DISPATCH_QUEUE_SERIAL);
     });
     return queue;
 }

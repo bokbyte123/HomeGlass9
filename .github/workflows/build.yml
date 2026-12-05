@@ -1,4 +1,4 @@
-name: Build Mini26Home (iOS 9 Rootful)
+name: Build HomeGlass9 (iOS 9 Rootful)
 
 on:
   push:
@@ -15,7 +15,7 @@ on:
 
 jobs:
   build-tweak:
-    name: Build Mini26Home .deb (Ubuntu + Theos + iOS 9 SDK)
+    name: Build HomeGlass9 .deb (Ubuntu + Theos + iOS 9 SDK)
     runs-on: ubuntu-22.04
 
     steps:
@@ -152,7 +152,7 @@ jobs:
             echo "liblaunch.tbd already exists in SDK." | tee -a sdk-system-listing.txt
           fi
 
-      - name: Build Mini26Home .deb
+      - name: Build HomeGlass9 .deb
         run: |
           set -o pipefail
           make package FINALPACKAGE=1 2>&1 | tee build.log
@@ -166,11 +166,11 @@ jobs:
             echo "build.log was not created before failure." > build.log
           fi
 
-      - name: Upload Mini26Home .deb artifact
+      - name: Upload HomeGlass9 .deb artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mini26home-deb
+          name: homeglass9-deb
           path: packages/*.deb
           if-no-files-found: warn
 
@@ -178,7 +178,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mini26home-build-log
+          name: homeglass9-build-log
           path: |
             build.log
             sdk-system-listing.txt
@@ -205,7 +205,7 @@ jobs:
           set -euo pipefail
           exec > >(tee build-icons.log) 2>&1
 
-          mkdir -p /tmp/solidglass_raw /tmp/solidglass_deb/Library/Mini26Home/IconPacks/SolidGlass /tmp/solidglass_deb/DEBIAN
+          mkdir -p /tmp/solidglass_raw /tmp/solidglass_deb/Library/HomeGlass9/IconPacks/SolidGlass /tmp/solidglass_deb/DEBIAN
           curl -fSL "https://raw.githubusercontent.com/ngkoi/26Home-Icons/main/IconPacks/SolidGlass/SolidGlass.tar.gz" -o /tmp/SolidGlass.tar.gz
           tar -xzf /tmp/SolidGlass.tar.gz -C /tmp/solidglass_raw
 
@@ -215,39 +215,39 @@ jobs:
             SRC_DIR="/tmp/solidglass_raw/SolidGlass"
           fi
 
-          python3 scripts/resize_icons.py --input "$SRC_DIR" --output "/tmp/solidglass_deb/Library/Mini26Home/IconPacks/SolidGlass" --size 152
+          python3 scripts/resize_icons.py --input "$SRC_DIR" --output "/tmp/solidglass_deb/Library/HomeGlass9/IconPacks/SolidGlass" --size 152
 
           cat << 'EOF' > /tmp/solidglass_deb/DEBIAN/control
-          Package: com.mini26home.icons.solidglass
-          Name: Mini26Home SolidGlass Icons (152px)
+          Package: com.homeglass9.icons.solidglass
+          Name: HomeGlass9 SolidGlass Icons (152px)
           Version: 0.1.0
           Architecture: iphoneos-arm
-          Description: Downscaled 152px SolidGlass icon pack for Mini26Home on iOS 9 iPads (Credits: MacVerse, pawxed).
-          Maintainer: Mini26Home Contributors
+          Description: Downscaled 152px SolidGlass icon pack for HomeGlass9 on iOS 9 iPads (Credits: MacVerse, pawxed).
+          Maintainer: HomeGlass9 Contributors
           Author: MacVerse, pawxed
           Section: Themes
           EOF
 
           mkdir -p packages
-          dpkg-deb --build /tmp/solidglass_deb packages/com.mini26home.icons.solidglass_0.1.0_iphoneos-arm.deb
+          dpkg-deb --build /tmp/solidglass_deb packages/com.homeglass9.icons.solidglass_0.1.0_iphoneos-arm.deb
 
       - name: Manual fallback instructions on failure
         if: failure()
         run: |
-          echo "::warning::Downloading or packaging SolidGlass failed. Download SolidGlass.tar.gz manually, run scripts/resize_icons.py --size 152, and copy to /Library/Mini26Home/IconPacks/SolidGlass/ on your iPad."
+          echo "::warning::Downloading or packaging SolidGlass failed. Download SolidGlass.tar.gz manually, run scripts/resize_icons.py --size 152, and copy to /Library/HomeGlass9/IconPacks/SolidGlass/ on your iPad."
 
       - name: Upload SolidGlass icon pack .deb
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mini26home-icons-solidglass-deb
-          path: packages/com.mini26home.icons.solidglass_*.deb
+          name: homeglass9-icons-solidglass-deb
+          path: packages/com.homeglass9.icons.solidglass_*.deb
           if-no-files-found: ignore
 
       - name: Upload icon build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mini26home-icons-build-log
+          name: homeglass9-icons-build-log
           path: build-icons.log
           if-no-files-found: ignore

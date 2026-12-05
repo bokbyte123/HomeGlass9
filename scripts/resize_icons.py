@@ -54,7 +54,7 @@ def resize_tree(input_dir: str, output_dir: str, max_size: int) -> tuple[int, in
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Downscale PNG icon pack for Mini26Home (iOS 9 iPads)."
+        description="Downscale PNG icon pack for HomeGlass9 (iOS 9 iPads)."
     )
     parser.add_argument("--input", required=True, help="Path to extracted icon pack directory")
     parser.add_argument("--output", required=True, help="Output directory for resized pack")

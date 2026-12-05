@@ -3,7 +3,7 @@
 #import "M26Logger.h"
 #import <ImageIO/ImageIO.h>
 
-NSString *const kM26IconPacksRootPath = @"/Library/Mini26Home/IconPacks";
+NSString *const kM26IconPacksRootPath = @"/Library/HomeGlass9/IconPacks";
 
 @interface M26IconManager ()
 @property (nonatomic, strong) NSCache *imageCache;
@@ -26,7 +26,7 @@ NSString *const kM26IconPacksRootPath = @"/Library/Mini26Home/IconPacks";
     self = [super init];
     if (self) {
         _imageCache = [[NSCache alloc] init];
-        _imageCache.name = @"com.mini26home.iconcache";
+        _imageCache.name = @"com.homeglass9.iconcache";
         // Strict memory cap for 512MB RAM devices
         _imageCache.countLimit = 48;
         _imageCache.totalCostLimit = 8 * 1024 * 1024; // ~8 MB
@@ -52,7 +52,7 @@ NSString *const kM26IconPacksRootPath = @"/Library/Mini26Home/IconPacks";
 }
 
 - (void)handleMemoryWarning:(NSNotification *)note {
-    M26LogWarn(@"Memory warning received; flushing Mini26Home icon cache");
+    M26LogWarn(@"Memory warning received; flushing HomeGlass9 icon cache");
     [self clearCache];
 }
 

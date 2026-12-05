@@ -322,7 +322,7 @@ static BOOL M26VerifyAndInitHookGroup(NSString *className, SEL requiredSelector,
 
 %ctor {
     @autoreleasepool {
-        M26LogSync(@"Mini26Home loaded (v0.1.0, iOS %@)", [[UIDevice currentDevice] systemVersion]);
+        M26LogSync(@"HomeGlass9 loaded (v0.1.0, iOS %@)", [[UIDevice currentDevice] systemVersion]);
 
         // Load preferences and prime Darwin notification listener
         [M26Preferences sharedPreferences];

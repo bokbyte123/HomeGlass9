@@ -1,6 +1,6 @@
-Place resized Mini26Home icon packs in this directory:
+Place resized HomeGlass9 icon packs in this directory:
 
-  /Library/Mini26Home/IconPacks/<PackName>/<Theme>/<bundleID>.png
+  /Library/HomeGlass9/IconPacks/<PackName>/<Theme>/<bundleID>.png
 
 Supported themes:
   Light, Dark, ClearLight, ClearDark

@@ -1,6 +1,6 @@
-# Mini26Home — Engineering Constraints & Guidelines (AGENTS.md)
+# HomeGlass9 — Engineering Constraints & Guidelines (AGENTS.md)
 
-This document defines **mandatory technical constraints** for all future changes to `Mini26Home`. Every contributor or coding agent modifying this repository MUST follow these rules strictly.
+This document defines **mandatory technical constraints** for all future changes to `HomeGlass9`. Every contributor or coding agent modifying this repository MUST follow these rules strictly.
 
 ## 1. Target OS & Jailbreak Architecture
 - **iOS 9.x ONLY** (`firmware >= 9.0`, `firmware << 10.0`). Designed for legacy iPads capped at iOS 9 (iPad 2, iPad 3, iPad 4, iPad mini 1, etc.).
@@ -8,8 +8,8 @@ This document defines **mandatory technical constraints** for all future changes
   - Dynamic libraries: `/Library/MobileSubstrate/DynamicLibraries/`
   - Preference bundles: `/Library/PreferenceBundles/`
   - PreferenceLoader entries: `/Library/PreferenceLoader/Preferences/`
-  - Logs & prefs: `/var/mobile/Library/Logs/Mini26Home.log`, `/var/mobile/Library/Preferences/com.mini26home.prefs.plist`
-  - Icon packs: `/Library/Mini26Home/IconPacks/<PackName>/<Theme>/`
+  - Logs & prefs: `/var/mobile/Library/Logs/HomeGlass9.log`, `/var/mobile/Library/Preferences/com.homeglass9.prefs.plist`
+  - Icon packs: `/Library/HomeGlass9/IconPacks/<PackName>/<Theme>/`
 - **Build Target & Archs**:
   - `TARGET = iphone:clang:latest:9.0`
   - `ARCHS = armv7` ONLY (target devices—iPad 2, iPad 3, iPad 4, iPad mini 1—are all 32-bit `armv7`, and `iPhoneOS9.3.sdk` on the GitHub Actions Linux toolchain fails to link `arm64` due to `Undefined symbols for architecture arm64: "__Unwind_Resume"`).
@@ -40,7 +40,7 @@ This document defines **mandatory technical constraints** for all future changes
 - Private KVC lookups (`valueForKey:`) MUST be wrapped in `@try / @catch` so mismatched ivar names on iOS 9.0–9.3.6 log a diagnostic warning instead of crashing SpringBoard into Safe Mode.
 
 ## 5. Logging & Diagnostics
-- Write logs to `/var/mobile/Library/Logs/Mini26Home.log` with `YYYY-MM-DD HH:MM:SS.mmm` timestamps.
+- Write logs to `/var/mobile/Library/Logs/HomeGlass9.log` with `YYYY-MM-DD HH:MM:SS.mmm` timestamps.
 - Rotate automatically when the file exceeds ~512 KB (`.log` -> `.log.1`).
 - Measure critical paths (pref reload, icon downsample, dock/folder layout) with `M26TimerStart()` / `M26LogPerf(...)`.
 
@@ -49,4 +49,4 @@ Keep v0.1 strictly limited to:
 1. PreferenceLoader settings (enable toggle, 4 appearance modes, blur/background alpha, tint color, corner radius, icon pack toggle/name, Respring button) using `CFPreferences` + Darwin notification.
 2. 4 appearance modes: `Default`, `Dark`, `Clear`, `Tinted`.
 3. Rounded blurred backgrounds for Dock and Folders.
-4. Icon bundleID -> PNG mapping from `/Library/Mini26Home/IconPacks/<Pack>/<Theme>/` (fallback order: `<bundleID>.png`, `<bundleID>-large.png`, then stock icon). No custom icon generator in v0.1.
+4. Icon bundleID -> PNG mapping from `/Library/HomeGlass9/IconPacks/<Pack>/<Theme>/` (fallback order: `<bundleID>.png`, `<bundleID>-large.png`, then stock icon). No custom icon generator in v0.1.

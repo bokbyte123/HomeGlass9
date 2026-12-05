@@ -5,7 +5,7 @@
 	<key>entry</key>
 	<dict>
 		<key>bundle</key>
-		<string>Mini26HomePrefs</string>
+		<string>HomeGlass9Prefs</string>
 		<key>cell</key>
 		<string>PSLinkCell</string>
 		<key>detail</key>
@@ -13,7 +13,7 @@
 		<key>isController</key>
 		<true/>
 		<key>label</key>
-		<string>Mini26Home</string>
+		<string>HomeGlass9</string>
 	</dict>
 </dict>
 </plist>

@@ -1,9 +1,9 @@
 #import "M26Preferences.h"
 #import "M26Logger.h"
 
-NSString *const kM26PrefsDomain = @"com.mini26home.prefs";
-NSString *const kM26PrefsFilePath = @"/var/mobile/Library/Preferences/com.mini26home.prefs.plist";
-NSString *const kM26PrefsReloadNotification = @"com.mini26home.prefs/ReloadPrefs";
+NSString *const kM26PrefsDomain = @"com.homeglass9.prefs";
+NSString *const kM26PrefsFilePath = @"/var/mobile/Library/Preferences/com.homeglass9.prefs.plist";
+NSString *const kM26PrefsReloadNotification = @"com.homeglass9.prefs/ReloadPrefs";
 NSString *const kM26PrefsDidReloadLocalNotification = @"M26PreferencesDidReloadLocalNotification";
 
 @interface M26Preferences ()

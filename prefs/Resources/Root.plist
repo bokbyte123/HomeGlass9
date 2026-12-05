@@ -10,7 +10,7 @@
 			<key>label</key>
 			<string>General</string>
 			<key>footerText</key>
-			<string>Mini26Home v0.1.0 for legacy iOS 9 iPads. Logs: /var/mobile/Library/Logs/Mini26Home.log</string>
+			<string>HomeGlass9 v0.1.0 for legacy iOS 9 iPads. Logs: /var/mobile/Library/Logs/HomeGlass9.log</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -18,13 +18,13 @@
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>enabled</string>
 			<key>label</key>
-			<string>Enable Mini26Home</string>
+			<string>Enable HomeGlass9</string>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 
 		<dict>
@@ -41,7 +41,7 @@
 			<key>default</key>
 			<integer>0</integer>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>mode</string>
 			<key>validValues</key>
@@ -59,7 +59,7 @@
 				<string>Tinted</string>
 			</array>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -67,7 +67,7 @@
 			<key>default</key>
 			<integer>0</integer>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>clearVariant</string>
 			<key>validValues</key>
@@ -81,7 +81,7 @@
 				<string>ClearDark</string>
 			</array>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 
 		<dict>
@@ -96,7 +96,7 @@
 			<key>default</key>
 			<real>0.85</real>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>backgroundAlpha</string>
 			<key>min</key>
@@ -106,7 +106,7 @@
 			<key>showValue</key>
 			<true/>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -114,7 +114,7 @@
 			<key>default</key>
 			<real>20.0</real>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>cornerRadius</string>
 			<key>min</key>
@@ -124,7 +124,7 @@
 			<key>showValue</key>
 			<true/>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 
 		<dict>
@@ -141,7 +141,7 @@
 			<key>default</key>
 			<string>#007AFF</string>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>tintPreset</string>
 			<key>label</key>
@@ -167,7 +167,7 @@
 				<string>Custom Hex</string>
 			</array>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -175,7 +175,7 @@
 			<key>default</key>
 			<string>#007AFF</string>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>customTintHex</string>
 			<key>label</key>
@@ -183,7 +183,7 @@
 			<key>noAutoCorrect</key>
 			<true/>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 
 		<dict>
@@ -192,7 +192,7 @@
 			<key>label</key>
 			<string>Icon Pack</string>
 			<key>footerText</key>
-			<string>Place packs under /Library/Mini26Home/IconPacks/&lt;PackName&gt;/&lt;Theme&gt;/</string>
+			<string>Place packs under /Library/HomeGlass9/IconPacks/&lt;PackName&gt;/&lt;Theme&gt;/</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -200,13 +200,13 @@
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>enableIconTheming</string>
 			<key>label</key>
 			<string>Theme App Icons</string>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -214,7 +214,7 @@
 			<key>default</key>
 			<string>SolidGlass</string>
 			<key>defaults</key>
-			<string>com.mini26home.prefs</string>
+			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>iconPackName</string>
 			<key>label</key>
@@ -222,7 +222,7 @@
 			<key>noAutoCorrect</key>
 			<true/>
 			<key>PostNotification</key>
-			<string>com.mini26home.prefs/ReloadPrefs</string>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
 
 		<dict>
@@ -239,6 +239,6 @@
 		</dict>
 	</array>
 	<key>title</key>
-	<string>Mini26Home</string>
+	<string>HomeGlass9</string>
 </dict>
 </plist>

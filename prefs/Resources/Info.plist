@@ -5,9 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
 	<key>CFBundleExecutable</key>
-	<string>Mini26HomePrefs</string>
+	<string>HomeGlass9Prefs</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.mini26home.prefs</string>
+	<string>com.homeglass9.prefs</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundlePackageType</key>

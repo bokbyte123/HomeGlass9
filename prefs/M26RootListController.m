@@ -5,8 +5,8 @@
 
 extern char **environ;
 
-static NSString *const kM26PrefsDomain = @"com.mini26home.prefs";
-static NSString *const kM26PrefsReloadNotification = @"com.mini26home.prefs/ReloadPrefs";
+static NSString *const kM26PrefsDomain = @"com.homeglass9.prefs";
+static NSString *const kM26PrefsReloadNotification = @"com.homeglass9.prefs/ReloadPrefs";
 
 @implementation M26RootListController
 
@@ -66,7 +66,7 @@ static NSString *const kM26PrefsReloadNotification = @"com.mini26home.prefs/Relo
     [self.view endEditing:YES];
 
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Respring SpringBoard"
-                                                                   message:@"Restart SpringBoard now to reload all Mini26Home settings and icons?"
+                                                                   message:@"Restart SpringBoard now to reload all HomeGlass9 settings and icons?"
                                                             preferredStyle:UIAlertControllerStyleAlert];
 
     UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:@"Cancel"
