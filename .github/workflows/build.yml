@@ -2,7 +2,7 @@ name: Build Mini26Home (iOS 9 Rootful)
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "fix-sdk-liblaunch" ]
   pull_request:
     branches: [ "main", "master" ]
   workflow_dispatch:
@@ -79,35 +79,83 @@ jobs:
           echo "=== Toolchain clang ==="
           "$THEOS_DIR/toolchain/linux/iphone/bin/clang" --version || true
 
-      - name: Diagnose iPhoneOS9.3.sdk before build
+      - name: Patch SDK
         run: |
-          {
-            echo "=== ls -la \$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system ==="
-            ls -la "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system" || true
-            echo ""
-            echo "=== find \$THEOS/sdks/iPhoneOS9.3.sdk -name 'liblaunch*' ==="
-            find "$THEOS/sdks/iPhoneOS9.3.sdk" -name 'liblaunch*' || true
-            echo ""
-            echo "=== grep -n liblaunch \$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/libSystem.tbd ==="
-            grep -n "liblaunch" "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/libSystem.tbd" || true
-            echo ""
-            echo "=== head -n 25 libSystem.tbd ==="
-            head -n 25 "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/libSystem.tbd" || true
-            echo ""
-            echo "=== head -n 20 sample system .tbd ==="
-            SAMPLE_TBD="$(find "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system" -maxdepth 1 -name '*.tbd' 2>/dev/null | head -n 1 || true)"
-            if [ -n "$SAMPLE_TBD" ]; then
-              echo "File: $SAMPLE_TBD"
-              head -n 20 "$SAMPLE_TBD" || true
-            fi
-            echo ""
-            echo "=== make package output ==="
-          } 2>&1 | tee build.log
+          set -euo pipefail
+          SDK="$THEOS/sdks/iPhoneOS9.3.sdk"
+          if [ ! -d "$SDK" ]; then
+            echo "::error::SDK directory not found: $SDK"
+            exit 1
+          fi
+
+          echo "=== ls -la \$SDK/usr/lib/system ===" | tee sdk-system-listing.txt
+          ls -la "$SDK/usr/lib/system" | tee -a sdk-system-listing.txt
+
+          echo "" | tee -a sdk-system-listing.txt
+          echo "=== grep -n liblaunch \$SDK/usr/lib/libSystem.tbd ===" | tee -a sdk-system-listing.txt
+          grep -n liblaunch "$SDK/usr/lib/libSystem.tbd" | tee -a sdk-system-listing.txt || true
+
+          echo "" | tee -a sdk-system-listing.txt
+          echo "=== head -n 40 \$SDK/usr/lib/system/libkeymgr.tbd ===" | tee -a sdk-system-listing.txt
+          if [ -f "$SDK/usr/lib/system/libkeymgr.tbd" ]; then
+            head -n 40 "$SDK/usr/lib/system/libkeymgr.tbd" | tee -a sdk-system-listing.txt
+          else
+            echo "libkeymgr.tbd not found!" | tee -a sdk-system-listing.txt
+          fi
+
+          if [ ! -f "$SDK/usr/lib/system/liblaunch.tbd" ]; then
+            python3 - "$SDK/usr/lib/system/libkeymgr.tbd" "$SDK/usr/lib/system/liblaunch.tbd" << 'PYEOF'
+          import os, sys
+
+          src, dst = sys.argv[1], sys.argv[2]
+          if not os.path.isfile(src):
+              raise SystemExit(f"Source stub not found: {src}")
+
+          with open(src, "r", encoding="utf-8") as f:
+              lines = f.read().splitlines()
+
+          # Keep top-level TBD header/metadata from libkeymgr.tbd (matching the SDK's
+          # exact .tbd version), replace libkeymgr -> liblaunch, ensure armv7 & arm64,
+          # and omit exports/uuids so the stub exports no symbols.
+          out = []
+          skip_block = False
+          for line in lines:
+              stripped = line.strip()
+              if stripped == "...":
+                  break
+              if line.startswith("exports:") or line.startswith("uuids:"):
+                  skip_block = True
+                  continue
+              if skip_block:
+                  if line and not line[0].isspace() and not stripped.startswith("-"):
+                      skip_block = False
+                  else:
+                      continue
+
+              replaced = line.replace("libkeymgr", "liblaunch")
+              if replaced.startswith("archs:") and "[" in replaced:
+                  if "armv7" not in replaced or "arm64" not in replaced:
+                      replaced = "archs:           [ armv7, armv7s, arm64 ]"
+              out.append(replaced)
+
+          if not out or not out[0].startswith("---"):
+              out.insert(0, "---")
+          out.append("...")
+
+          with open(dst, "w", encoding="utf-8") as f:
+              f.write("\n".join(out) + "\n")
+          PYEOF
+            echo "Đã tạo stub liblaunch.tbd" | tee -a sdk-system-listing.txt
+            echo "=== Generated liblaunch.tbd ===" | tee -a sdk-system-listing.txt
+            cat "$SDK/usr/lib/system/liblaunch.tbd" | tee -a sdk-system-listing.txt
+          else
+            echo "liblaunch.tbd already exists in SDK." | tee -a sdk-system-listing.txt
+          fi
 
       - name: Build Mini26Home .deb
         run: |
           set -o pipefail
-          make package FINALPACKAGE=1 2>&1 | tee -a build.log
+          make package FINALPACKAGE=1 2>&1 | tee build.log
 
       - name: Diagnose armv7 / SDK toolchain issues (on failure)
         if: failure()
@@ -130,12 +178,14 @@ jobs:
           path: packages/*.deb
           if-no-files-found: warn
 
-      - name: Upload build.log artifact
+      - name: Upload build.log and sdk-system-listing.txt artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mini26home-build-log
-          path: build.log
+          path: |
+            build.log
+            sdk-system-listing.txt
           if-no-files-found: warn
 
   build-icon-pack:
