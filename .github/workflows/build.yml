@@ -159,6 +159,11 @@ jobs:
           echo "=== ar t tweak .deb ===" | tee -a build.log
           for f in packages/*.deb; do echo "$f:"; ar t "$f"; done | tee -a build.log
 
+      - name: Inspect HomeGlass9 .deb contents
+        run: |
+          set -euo pipefail
+          dpkg-deb -c packages/*.deb | tee deb-contents.txt
+
       - name: Tail build.log (on failure)
         if: failure()
         run: |
@@ -176,7 +181,7 @@ jobs:
           path: packages/*.deb
           if-no-files-found: warn
 
-      - name: Upload build.log and sdk-system-listing.txt artifacts
+      - name: Upload build.log, sdk-system-listing.txt, and deb-contents.txt artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -184,6 +189,7 @@ jobs:
           path: |
             build.log
             sdk-system-listing.txt
+            deb-contents.txt
           if-no-files-found: warn
 
   build-icon-pack:
