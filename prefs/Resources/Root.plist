@@ -8,9 +8,26 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>General</string>
+			<string>Xem trước</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTableCell</string>
+			<key>cellClass</key>
+			<string>M26PreviewCell</string>
+			<key>id</key>
+			<string>M26PreviewCell</string>
+			<key>height</key>
+			<integer>200</integer>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Chung</string>
 			<key>footerText</key>
-			<string>HomeGlass9 v0.1.0 for legacy iOS 9 iPads. Logs: /var/mobile/Library/Logs/HomeGlass9.log</string>
+			<string>HomeGlass9 v0.1.0 dành cho iPad iOS 9. Log: /var/mobile/Library/Logs/HomeGlass9.log</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -22,7 +39,7 @@
 			<key>key</key>
 			<string>enabled</string>
 			<key>label</key>
-			<string>Enable HomeGlass9</string>
+			<string>Bật HomeGlass9</string>
 			<key>PostNotification</key>
 			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
@@ -31,13 +48,15 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Appearance Mode</string>
+			<string>Chế độ giao diện</string>
 			<key>footerText</key>
-			<string>Default: UIBlurEffectStyleLight. Dark: UIBlurEffectStyleDark. Clear: Low-alpha transparent layer (saves RAM). Tinted: Color overlay on blur.</string>
+			<string>Default: Blur sáng • Dark: Blur tối • Clear: Kính trong suốt tiết kiệm RAM • Tinted: Blur sáng phủ lớp màu.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSegmentCell</string>
+			<key>id</key>
+			<string>M26ModeSegment</string>
 			<key>default</key>
 			<integer>0</integer>
 			<key>defaults</key>
@@ -64,6 +83,8 @@
 		<dict>
 			<key>cell</key>
 			<string>PSSegmentCell</string>
+			<key>id</key>
+			<string>M26ClearVariant</string>
 			<key>default</key>
 			<integer>0</integer>
 			<key>defaults</key>
@@ -88,7 +109,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Dock &amp; Folder Blur</string>
+			<string>Độ đậm nền (0.10 – 1.00)</string>
+			<key>footerText</key>
+			<string>Chỉnh độ mờ đục của lớp nền Dock &amp; Thư mục; giá trị càng cao nền càng rõ.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -105,8 +128,19 @@
 			<real>1.0</real>
 			<key>showValue</key>
 			<true/>
+			<key>isContinuous</key>
+			<true/>
 			<key>PostNotification</key>
 			<string>com.homeglass9.prefs/ReloadPrefs</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Độ bo góc (0 – 32 pt)</string>
+			<key>footerText</key>
+			<string>Chỉnh bán kính bo tròn góc cho khung Dock và nền Thư mục.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -123,6 +157,8 @@
 			<real>32.0</real>
 			<key>showValue</key>
 			<true/>
+			<key>isContinuous</key>
+			<true/>
 			<key>PostNotification</key>
 			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
@@ -131,11 +167,17 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Tinted Mode Color</string>
+			<string>Màu Tinted</string>
+			<key>footerText</key>
+			<string>Chọn màu có sẵn hoặc chọn Custom Hex rồi nhập mã #RRGGBB bên dưới để xem trước ngay.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkListCell</string>
+			<key>cellClass</key>
+			<string>M26TintColorCell</string>
+			<key>id</key>
+			<string>M26TintPreset</string>
 			<key>detail</key>
 			<string>PSListItemsController</string>
 			<key>default</key>
@@ -145,7 +187,7 @@
 			<key>key</key>
 			<string>tintPreset</string>
 			<key>label</key>
-			<string>Tint Color</string>
+			<string>Màu phủ (Tint)</string>
 			<key>validValues</key>
 			<array>
 				<string>#007AFF</string>
@@ -172,6 +214,8 @@
 		<dict>
 			<key>cell</key>
 			<string>PSEditTextCell</string>
+			<key>id</key>
+			<string>M26CustomTintHex</string>
 			<key>default</key>
 			<string>#007AFF</string>
 			<key>defaults</key>
@@ -179,7 +223,9 @@
 			<key>key</key>
 			<string>customTintHex</string>
 			<key>label</key>
-			<string>Custom Hex</string>
+			<string>Mã Hex tùy chỉnh</string>
+			<key>placeholder</key>
+			<string>#RRGGBB</string>
 			<key>noAutoCorrect</key>
 			<true/>
 			<key>PostNotification</key>
@@ -190,9 +236,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Icon Pack</string>
+			<string>Bộ icon</string>
 			<key>footerText</key>
-			<string>Place packs under /Library/HomeGlass9/IconPacks/&lt;PackName&gt;/&lt;Theme&gt;/</string>
+			<string>Đặt bộ icon tại: /Library/HomeGlass9/IconPacks/&lt;PackName&gt;/&lt;Theme&gt;/</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -204,7 +250,7 @@
 			<key>key</key>
 			<string>enableIconTheming</string>
 			<key>label</key>
-			<string>Theme App Icons</string>
+			<string>Áp dụng bộ icon</string>
 			<key>PostNotification</key>
 			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
@@ -218,7 +264,7 @@
 			<key>key</key>
 			<string>iconPackName</string>
 			<key>label</key>
-			<string>Pack Folder</string>
+			<string>Thư mục pack</string>
 			<key>noAutoCorrect</key>
 			<true/>
 			<key>PostNotification</key>
@@ -235,7 +281,7 @@
 			<key>action</key>
 			<string>respringDevice</string>
 			<key>label</key>
-			<string>Respring SpringBoard</string>
+			<string>Khởi động lại SpringBoard (Respring)</string>
 		</dict>
 	</array>
 	<key>title</key>
