@@ -2,7 +2,7 @@ name: Build Mini26Home (iOS 9 Rootful)
 
 on:
   push:
-    branches: [ "main", "master", "fix-sdk-liblaunch" ]
+    branches: [ "main", "master", "fix-*" ]
   pull_request:
     branches: [ "main", "master" ]
   workflow_dispatch:
@@ -115,7 +115,7 @@ jobs:
               lines = f.read().splitlines()
 
           # Keep top-level TBD header/metadata from libkeymgr.tbd (matching the SDK's
-          # exact .tbd version), replace libkeymgr -> liblaunch, ensure armv7 & arm64,
+          # exact .tbd version), replace libkeymgr -> liblaunch, ensure armv7,
           # and omit exports/uuids so the stub exports no symbols.
           out = []
           skip_block = False
@@ -134,8 +134,8 @@ jobs:
 
               replaced = line.replace("libkeymgr", "liblaunch")
               if replaced.startswith("archs:") and "[" in replaced:
-                  if "armv7" not in replaced or "arm64" not in replaced:
-                      replaced = "archs:           [ armv7, armv7s, arm64 ]"
+                  if "armv7" not in replaced:
+                      replaced = "archs:           [ armv7, armv7s ]"
               out.append(replaced)
 
           if not out or not out[0].startswith("---"):
@@ -157,15 +157,11 @@ jobs:
           set -o pipefail
           make package FINALPACKAGE=1 2>&1 | tee build.log
 
-      - name: Diagnose armv7 / SDK toolchain issues (on failure)
+      - name: Tail build.log (on failure)
         if: failure()
         run: |
-          echo "=== Build failed. Checking build.log for common armv7 / iOS 9 SDK issues ==="
           if [ -f build.log ]; then
             tail -n 80 build.log
-            if grep -qiE "invalid arch|unsupported arch|armv7|ld64|tbd" build.log; then
-              echo "::warning::Detected architecture or SDK linker mismatch. Modern toolchains may drop armv7 or v1 .tbd support for iPhoneOS9.3.sdk. Consider pinning an older sbingner/llvm-project toolchain or building on macOS with Xcode 11-13."
-            fi
           else
             echo "build.log was not created before failure." > build.log
           fi

@@ -12,7 +12,7 @@ This document defines **mandatory technical constraints** for all future changes
   - Icon packs: `/Library/Mini26Home/IconPacks/<PackName>/<Theme>/`
 - **Build Target & Archs**:
   - `TARGET = iphone:clang:latest:9.0`
-  - `ARCHS = armv7 arm64` (primarily `armv7` for 32-bit iPads; keep `arm64` if the toolchain supports both).
+  - `ARCHS = armv7` ONLY (target devices—iPad 2, iPad 3, iPad 4, iPad mini 1—are all 32-bit `armv7`, and `iPhoneOS9.3.sdk` on the GitHub Actions Linux toolchain fails to link `arm64` due to `Undefined symbols for architecture arm64: "__Unwind_Resume"`).
 
 ## 2. Language & API Restrictions
 - **Objective-C / Logos ONLY**. Do NOT add Swift files or Swift bridging.

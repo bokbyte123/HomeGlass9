@@ -1,7 +1,7 @@
 # Mini26Home - iOS 9.x Rootful Jailbreak Tweak
-# Primary target: 32-bit legacy iPads (armv7), plus arm64 if supported by toolchain.
+# Target: armv7 ONLY (32-bit legacy iPads on iOS 9: iPad 2, iPad 3, iPad 4, iPad mini 1).
 TARGET := iphone:clang:latest:9.0
-ARCHS := armv7 arm64
+ARCHS := armv7
 
 include $(THEOS)/makefiles/common.mk
 

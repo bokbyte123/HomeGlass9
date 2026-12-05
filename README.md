@@ -48,12 +48,10 @@
    - `mini26home-icons-solidglass-deb` *(tuỳ chọn)*: Gói `.deb` chứa bộ icon `SolidGlass` đã được thu nhỏ về 152px.
    - `mini26home-build-log`: Toàn bộ log biên dịch (`build.log`), luôn được upload kể cả khi build lỗi.
 
-### Lưu ý quan trọng về toolchain `armv7`
-- GitHub Actions `macos-latest` dùng Xcode 14+ đã **bỏ hỗ trợ kiến trúc 32-bit `armv7`** (bắt buộc với iPad 2/3/4/mini 1).
-- Do đó workflow này sử dụng `ubuntu-latest` (hoặc `ubuntu-22.04`) với Theos + LLVM/ld64 toolchain cho Linux + `theos/sdks` (`iPhoneOS9.3.sdk`).
-- Nếu toolchain Linux mới cập nhật làm lỗi link `armv7` với `iPhoneOS9.3.sdk`, bạn có 2 phương án xử lý:
-  1. Pin phiên bản toolchain LLVM/ld64 cũ hơn trong `build.yml` (ví dụ bản `sbingner/llvm-project` hoặc `L1ghtmann/llvm-project` có hỗ trợ ARMv7 đầy đủ).
-  2. Build trên máy Mac (hoặc self-hosted runner macOS) có cài **Xcode 11 – Xcode 13** + SDK iOS 9.3.
+### Kiến trúc & Lưu ý toolchain (`armv7`)
+- Dự án chỉ build kiến trúc **`armv7` (32-bit)** vì toàn bộ thiết bị mục tiêu (iPad 2, iPad 3, iPad 4, iPad mini 1 trên iOS 9) đều dùng CPU 32-bit, đồng thời `iPhoneOS9.3.sdk` trên runner Linux hiện tại gặp lỗi thiếu symbol `__Unwind_Resume` khi link `arm64`.
+- GitHub Actions `macos-latest` dùng Xcode 14+ đã **bỏ hỗ trợ `armv7`**, vì vậy workflow dùng `ubuntu-22.04` + LLVM/ld64 toolchain của Theos + `iPhoneOS9.3.sdk` (kèm bước `Patch SDK` tạo stub `liblaunch.tbd`).
+- Nếu cần tự build ở máy cá nhân có macOS cũ, có thể dùng **Xcode 11 – Xcode 13** + SDK iOS 9.3.
 
 ---
 
