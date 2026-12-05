@@ -1,6 +1,7 @@
 #import "M26RootListController.h"
 #import "M26PreviewCell.h"
 #import "M26TintColorCell.h"
+#import "../tweak/M26IconStyle.h"
 #import <Preferences/PSSpecifier.h>
 #import <Preferences/PSTableCell.h>
 #import <UIKit/UIKit.h>
@@ -10,6 +11,7 @@ extern char **environ;
 
 static NSString *const kM26PrefsDomain = @"com.homeglass9.prefs";
 static NSString *const kM26PrefsReloadNotification = @"com.homeglass9.prefs/ReloadPrefs";
+static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/ClearIconCache";
 
 @interface PSListController (M26Compat)
 - (UITableView *)table;
@@ -360,6 +362,30 @@ static NSString *const kM26PrefsReloadNotification = @"com.homeglass9.prefs/Relo
 
 - (void)_returnKeyPressed:(id)arg1 {
     [self.view endEditing:YES];
+}
+
+- (void)clearIconCache {
+    [self.view endEditing:YES];
+    [M26IconStyle clearCache];
+
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(),
+                   ^{
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             (__bridge CFStringRef)kM26ClearIconCacheNotification,
+                                             NULL,
+                                             NULL,
+                                             YES);
+    });
+
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Đã xóa cache icon"
+                                                                   message:@"Các icon tự render ở chế độ Default sẽ được vẽ lại khi hiển thị."
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertAction *okAction = [UIAlertAction actionWithTitle:@"OK"
+                                                       style:UIAlertActionStyleDefault
+                                                     handler:nil];
+    [alert addAction:okAction];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)respringDevice {

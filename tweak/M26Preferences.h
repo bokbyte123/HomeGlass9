@@ -5,6 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT NSString *const kM26PrefsDomain;
 FOUNDATION_EXPORT NSString *const kM26PrefsFilePath;
 FOUNDATION_EXPORT NSString *const kM26PrefsReloadNotification;
+FOUNDATION_EXPORT NSString *const kM26ClearIconCacheNotification;
 FOUNDATION_EXPORT NSString *const kM26PrefsDidReloadLocalNotification;
 
 typedef NS_ENUM(NSInteger, M26AppearanceMode) {

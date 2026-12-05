@@ -30,7 +30,7 @@ This document defines **mandatory technical constraints** for all future changes
 - **Cache and reuse** blur views across `layoutSubviews` passes (never allocate a new `UIVisualEffectView` inside `layoutSubviews`).
 - **Never animate `alpha` directly on `UIVisualEffectView`** — wrap it in a container `UIView` and animate the container's `alpha` instead.
 - Always set `layer.shadowPath` (`UIBezierPath`) whenever adding drop shadows.
-- Decode icon PNGs at exact display pixel size (`152px` for `@2x`, `76px` for `@1x`) via ImageIO `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceShouldCache = NO`. Never load full-size packs into RAM; clear `NSCache` on `UIApplicationDidReceiveMemoryWarningNotification`.
+- Decode icon PNGs at exact display pixel size (`152px` for `@2x`, `76px` for `@1x`) via ImageIO `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceShouldCache = NO`. Never load full-size packs into RAM; clear `NSCache` on `UIApplicationDidReceiveMemoryWarningNotification` (and if in a non-`Default` mode, fall back to `Default` for the current session with a `[WARN]` log).
 
 ## 4. Safe SpringBoard Hooking (Zero Guessing Policy)
 - **Never guess private iOS 9 SpringBoard class or method names silently.**
@@ -46,7 +46,7 @@ This document defines **mandatory technical constraints** for all future changes
 
 ## 6. v0.1 Scope Guard
 Keep v0.1 strictly limited to:
-1. PreferenceLoader settings (enable toggle, 4 appearance modes, blur/background alpha, tint color, corner radius, icon pack toggle/name, Respring button) using `CFPreferences` + Darwin notification.
-2. 4 appearance modes: `Default`, `Dark`, `Clear`, `Tinted`.
-3. Rounded blurred backgrounds for Dock and Folders.
-4. Icon bundleID -> PNG mapping from `/Library/HomeGlass9/IconPacks/<Pack>/<Theme>/` (fallback order: `<bundleID>.png`, `<bundleID>-large.png`, then stock icon). No custom icon generator in v0.1.
+1. PreferenceLoader settings (live preview cell, enable toggle, 4 appearance modes with `Dark`/`Clear`/`Tinted` labeled as not supporting many apps, blur/background alpha, tint color + swatch + custom hex, corner radius, icon pack toggle/name, `Xóa cache icon` button, `Respring` button) using `CFPreferences` + Darwin notification.
+2. 4 appearance modes: `Default` (primary/default), `Dark`, `Clear` (`ClearLight`/`ClearDark`), `Tinted`.
+3. Rounded blurred backgrounds for Dock (inset `12pt × 8pt` pill inside `SBDockView`) and Folders (`SBFolderBackgroundView`, `SBFolderIconBackgroundView`).
+4. Icon bundleID -> PNG mapping from `/Library/HomeGlass9/IconPacks/<Pack>/<Theme>/` (fallback order: `<bundleID>.png`, `<bundleID>-large.png`), plus `Default`-mode-only lazy background icon styling (`M26IconStyle`) cached at `/var/mobile/Library/HomeGlass9/Generated/` with startup pruning (`pruneCacheKeepingBundleIDs:`). No batch rendering at startup; `Dark`/`Clear`/`Tinted` do not auto-render missing icons.

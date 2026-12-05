@@ -50,11 +50,13 @@
 			<key>label</key>
 			<string>Chế độ giao diện</string>
 			<key>footerText</key>
-			<string>Default: Blur sáng • Dark: Blur tối • Clear: Kính trong suốt tiết kiệm RAM • Tinted: Blur sáng phủ lớp màu.</string>
+			<string>Default là chế độ chính (mặc định): giữ icon trong pack nếu có và tự bo kính các app còn lại.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSegmentCell</string>
+			<string>PSLinkListCell</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
 			<key>id</key>
 			<string>M26ModeSegment</string>
 			<key>default</key>
@@ -63,6 +65,8 @@
 			<string>com.homeglass9.prefs</string>
 			<key>key</key>
 			<string>mode</string>
+			<key>label</key>
+			<string>Chế độ</string>
 			<key>validValues</key>
 			<array>
 				<integer>0</integer>
@@ -73,9 +77,9 @@
 			<key>validTitles</key>
 			<array>
 				<string>Default</string>
-				<string>Dark</string>
-				<string>Clear</string>
-				<string>Tinted</string>
+				<string>Dark (không hỗ trợ nhiều app)</string>
+				<string>Clear (không hỗ trợ nhiều app)</string>
+				<string>Tinted (không hỗ trợ nhiều app)</string>
 			</array>
 			<key>PostNotification</key>
 			<string>com.homeglass9.prefs/ReloadPrefs</string>
@@ -269,6 +273,14 @@
 			<true/>
 			<key>PostNotification</key>
 			<string>com.homeglass9.prefs/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>action</key>
+			<string>clearIconCache</string>
+			<key>label</key>
+			<string>Xóa cache icon</string>
 		</dict>
 
 		<dict>

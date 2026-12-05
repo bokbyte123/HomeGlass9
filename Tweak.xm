@@ -4,6 +4,7 @@
 #import "tweak/M26Preferences.h"
 #import "tweak/M26BlurHelper.h"
 #import "tweak/M26IconManager.h"
+#import "tweak/M26IconStyle.h"
 
 // ============================================================================
 // Private iOS 9 SpringBoard interfaces
@@ -37,6 +38,26 @@
 - (SBIcon *)icon;
 - (UIImage *)contentsImage;
 - (void)updateImageAnimated:(BOOL)animated;
+@end
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: LSApplicationWorkspace / LSApplicationProxy & SBIconController / SBIconModel
+@protocol M26LSApplicationWorkspaceCompat <NSObject>
++ (instancetype)defaultWorkspace;
+- (NSArray *)allInstalledApplications;
+@end
+
+@protocol M26LSApplicationProxyCompat <NSObject>
+- (NSString *)applicationIdentifier;
+- (NSString *)bundleIdentifier;
+@end
+
+@protocol M26SBIconControllerCompat <NSObject>
++ (instancetype)sharedInstance;
+- (id)model;
+@end
+
+@protocol M26SBIconModelCompat <NSObject>
+- (NSSet *)leafIcons;
 @end
 
 // ============================================================================
@@ -257,18 +278,85 @@ static void M26ApplyBlurToHostView(UIView *hostView,
     if ([self respondsToSelector:@selector(icon)]) {
         SBIcon *icon = [self icon];
         NSString *bundleID = nil;
+        BOOL isAppIcon = NO;
 
         // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: verify applicationBundleID vs nodeIdentifier on SBIcon/SBApplicationIcon
         if (icon && [icon respondsToSelector:@selector(applicationBundleID)]) {
             bundleID = [icon applicationBundleID];
+            if (bundleID.length > 0) {
+                isAppIcon = YES;
+            }
         } else if (icon && [icon respondsToSelector:@selector(nodeIdentifier)]) {
             bundleID = [icon nodeIdentifier];
         }
 
         if (bundleID.length > 0) {
-            UIImage *themed = [[M26IconManager sharedManager] themedIconForBundleIdentifier:bundleID];
+            M26IconManager *iconManager = [M26IconManager sharedManager];
+
+            // (a) Ưu tiên icon trong icon pack (SolidGlass) theo theme nếu có; KHÔNG tự render.
+            UIImage *themed = [iconManager themedIconForBundleIdentifier:bundleID];
             if (themed) {
                 return themed;
+            }
+
+            // (b) Chỉ tự render ở chế độ Default cho icon app chưa có trong pack.
+            // Dark / Clear / Tinted không tự render (chỉ dùng pack nếu có, ngược lại giữ icon gốc).
+            if (isAppIcon && prefs.mode == M26AppearanceModeDefault) {
+                UIImage *generated = [iconManager cachedGeneratedIconForBundleIdentifier:bundleID];
+                if (generated) {
+                    return generated;
+                }
+
+                UIImage *stockImage = %orig;
+                if (!stockImage) {
+                    return nil;
+                }
+
+                NSUInteger epoch = 0;
+                if ([iconManager beginGeneratedIconRequestForBundleIdentifier:bundleID outEpoch:&epoch]) {
+                    __weak SBIconImageView *weakSelf = self;
+                    [M26IconStyle requestIconForBundleID:bundleID
+                                                  source:stockImage
+                                                    mode:M26IconStyleModeDefault
+                                               tintColor:nil
+                                                 tintKey:nil
+                                              completion:^(UIImage *img) {
+                        [iconManager finishGeneratedIconRequestForBundleIdentifier:bundleID
+                                                                             image:img
+                                                                             epoch:epoch];
+
+                        M26Preferences *livePrefs = [M26Preferences sharedPreferences];
+                        if (!img || !livePrefs.enabled || !livePrefs.enableIconTheming || livePrefs.mode != M26AppearanceModeDefault) {
+                            return;
+                        }
+
+                        NSMutableSet *targets = [NSMutableSet set];
+                        SBIconImageView *strongSelf = weakSelf;
+                        if (strongSelf) {
+                            [targets addObject:strongSelf];
+                        }
+                        for (SBIconImageView *activeView in [M26ActiveIconImageViews() allObjects]) {
+                            [targets addObject:activeView];
+                        }
+
+                        for (SBIconImageView *iconView in targets) {
+                            if (![iconView respondsToSelector:@selector(icon)]) continue;
+                            SBIcon *viewIcon = [iconView icon];
+                            if (!viewIcon || ![viewIcon respondsToSelector:@selector(applicationBundleID)]) continue;
+                            NSString *viewBundleID = [viewIcon applicationBundleID];
+                            if (![viewBundleID isEqualToString:bundleID]) continue;
+
+                            // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: updateImageAnimated: trên SBIconImageView
+                            // Khi gọi updateImageAnimated:NO, SpringBoard gọi lại contentsImage và nhận ngay ảnh từ generatedImageCache nên không lặp hook.
+                            if ([iconView respondsToSelector:@selector(updateImageAnimated:)]) {
+                                [iconView updateImageAnimated:NO];
+                            }
+                        }
+                    }];
+                }
+
+                // Không chặn main thread trong lúc chờ luồng nền vẽ/đọc PNG
+                return stockImage;
             }
         }
     }
@@ -301,6 +389,95 @@ static void M26RefreshAllSpringBoardViews(void) {
     }
 }
 
+static void M26DarwinClearCacheCallback(CFNotificationCenterRef center,
+                                        void *observer,
+                                        CFStringRef name,
+                                        const void *object,
+                                        CFDictionaryRef userInfo) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        M26Log(@"ClearIconCache notification received; flushing generated & RAM icon caches");
+        [[M26IconManager sharedManager] clearCache];
+        [M26IconStyle clearCache];
+        M26RefreshAllSpringBoardViews();
+    });
+}
+
+static NSSet *M26CollectInstalledBundleIDsForPrune(void) {
+    NSMutableSet *bundleIDs = [NSMutableSet set];
+
+    // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: LSApplicationWorkspace defaultWorkspace / allInstalledApplications
+    Class workspaceClass = NSClassFromString(@"LSApplicationWorkspace");
+    if (workspaceClass && [workspaceClass respondsToSelector:@selector(defaultWorkspace)]) {
+        id<M26LSApplicationWorkspaceCompat> workspace = [(id)workspaceClass defaultWorkspace];
+        if (workspace && [workspace respondsToSelector:@selector(allInstalledApplications)]) {
+            NSArray *apps = [workspace allInstalledApplications];
+            if ([apps isKindOfClass:[NSArray class]]) {
+                for (id proxy in apps) {
+                    NSString *bid = nil;
+                    if ([proxy respondsToSelector:@selector(applicationIdentifier)]) {
+                        bid = [(id<M26LSApplicationProxyCompat>)proxy applicationIdentifier];
+                    } else if ([proxy respondsToSelector:@selector(bundleIdentifier)]) {
+                        bid = [(id<M26LSApplicationProxyCompat>)proxy bundleIdentifier];
+                    }
+                    if ([bid isKindOfClass:[NSString class]] && bid.length > 0) {
+                        [bundleIDs addObject:bid];
+                    }
+                }
+            }
+        }
+    }
+
+    // Fallback: CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: SBIconController sharedInstance -> model -> leafIcons
+    if (bundleIDs.count == 0) {
+        void (^collectFromIconModel)(void) = ^{
+            Class iconControllerClass = NSClassFromString(@"SBIconController");
+            if (iconControllerClass && [iconControllerClass respondsToSelector:@selector(sharedInstance)]) {
+                id<M26SBIconControllerCompat> controller = [(id)iconControllerClass sharedInstance];
+                if (controller && [controller respondsToSelector:@selector(model)]) {
+                    id<M26SBIconModelCompat> model = [controller model];
+                    if (model && [model respondsToSelector:@selector(leafIcons)]) {
+                        id leaves = [model leafIcons];
+                        if ([leaves conformsToProtocol:@protocol(NSFastEnumeration)]) {
+                            for (id icon in leaves) {
+                                if ([icon respondsToSelector:@selector(applicationBundleID)]) {
+                                    NSString *bid = [icon applicationBundleID];
+                                    if ([bid isKindOfClass:[NSString class]] && bid.length > 0) {
+                                        [bundleIDs addObject:bid];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        if ([NSThread isMainThread]) {
+            collectFromIconModel();
+        } else {
+            dispatch_sync(dispatch_get_main_queue(), collectFromIconModel);
+        }
+    }
+
+    return bundleIDs;
+}
+
+static void M26ScheduleStartupCachePrune(void) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30.0 * NSEC_PER_SEC)),
+                   dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0),
+                   ^{
+        @autoreleasepool {
+            NSSet *installedIDs = M26CollectInstalledBundleIDsForPrune();
+            if (installedIDs.count == 0) {
+                M26LogWarn(@"Startup icon cache prune skipped: installed bundle ID list is empty or unavailable");
+                return;
+            }
+            M26Log(@"Pruning generated icon cache against %lu installed bundle IDs", (unsigned long)installedIDs.count);
+            [M26IconStyle pruneCacheKeepingBundleIDs:installedIDs];
+        }
+    });
+}
+
 // ============================================================================
 // Constructor: Verify iOS 9 SpringBoard classes & selectors before hooking
 // ============================================================================
@@ -327,6 +504,13 @@ static BOOL M26VerifyAndInitHookGroup(NSString *className, SEL requiredSelector,
         // Load preferences and prime Darwin notification listener
         [M26Preferences sharedPreferences];
 
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+                                        NULL,
+                                        M26DarwinClearCacheCallback,
+                                        (__bridge CFStringRef)kM26ClearIconCacheNotification,
+                                        NULL,
+                                        CFNotificationSuspensionBehaviorDeliverImmediately);
+
         [[NSNotificationCenter defaultCenter] addObserverForName:kM26PrefsDidReloadLocalNotification
                                                           object:nil
                                                            queue:[NSOperationQueue mainQueue]
@@ -349,5 +533,7 @@ static BOOL M26VerifyAndInitHookGroup(NSString *className, SEL requiredSelector,
         if (M26VerifyAndInitHookGroup(@"SBIconImageView", @selector(contentsImage), "M26IconImageHooks")) {
             %init(M26IconImageHooks);
         }
+
+        M26ScheduleStartupCachePrune();
     }
 }

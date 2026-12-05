@@ -3,7 +3,7 @@ Name: HomeGlass9
 Depends: mobilesubstrate, preferenceloader, firmware (>= 9.0), firmware (<< 10.0)
 Version: 0.1.0
 Architecture: iphoneos-arm
-Description: HomeGlass9 — iOS 26-inspired Home Screen customization for legacy iOS 9 iPads using lightweight UIVisualEffectView blur.
+Description: Modern rounded Dock & Folder blur and icon styling for iOS 9 iPads.
 Maintainer: HomeGlass9 Contributors
 Author: HomeGlass9 Contributors
 Section: Tweaks

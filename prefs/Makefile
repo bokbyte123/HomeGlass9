@@ -5,7 +5,7 @@ include $(THEOS)/makefiles/common.mk
 
 BUNDLE_NAME = HomeGlass9Prefs
 
-HomeGlass9Prefs_FILES = M26RootListController.m M26PreviewCell.m M26TintColorCell.m
+HomeGlass9Prefs_FILES = M26RootListController.m M26PreviewCell.m M26TintColorCell.m M26IconStyleLink.m
 HomeGlass9Prefs_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore
 HomeGlass9Prefs_PRIVATE_FRAMEWORKS = Preferences
 HomeGlass9Prefs_CFLAGS = -fobjc-arc -Wall -Wextra -Wno-unused-parameter

@@ -4,6 +4,7 @@
 NSString *const kM26PrefsDomain = @"com.homeglass9.prefs";
 NSString *const kM26PrefsFilePath = @"/var/mobile/Library/Preferences/com.homeglass9.prefs.plist";
 NSString *const kM26PrefsReloadNotification = @"com.homeglass9.prefs/ReloadPrefs";
+NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/ClearIconCache";
 NSString *const kM26PrefsDidReloadLocalNotification = @"M26PreferencesDidReloadLocalNotification";
 
 @interface M26Preferences ()
@@ -55,15 +56,40 @@ static void M26DarwinReloadCallback(CFNotificationCenterRef center,
                                         (__bridge CFStringRef)kM26PrefsReloadNotification,
                                         NULL,
                                         CFNotificationSuspensionBehaviorDeliverImmediately);
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(handleMemoryWarning:)
+                                                     name:UIApplicationDidReceiveMemoryWarningNotification
+                                                   object:nil];
     }
     return self;
 }
 
 - (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
     CFNotificationCenterRemoveObserver(CFNotificationCenterGetDarwinNotifyCenter(),
                                        (__bridge const void *)self,
                                        (__bridge CFStringRef)kM26PrefsReloadNotification,
                                        NULL);
+}
+
+- (void)handleMemoryWarning:(NSNotification *)note {
+    if (!self.enabled || self.mode == M26AppearanceModeDefault) {
+        return;
+    }
+
+    M26LogWarn(@"Memory warning received in mode %ld; clearing RAM caches and switching to Default for current session", (long)self.mode);
+    self.mode = M26AppearanceModeDefault;
+    self.generation += 1;
+
+    dispatch_block_t notifyBlock = ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:kM26PrefsDidReloadLocalNotification
+                                                            object:self];
+    };
+    if ([NSThread isMainThread]) {
+        notifyBlock();
+    } else {
+        dispatch_async(dispatch_get_main_queue(), notifyBlock);
+    }
 }
 
 - (NSDictionary *)loadPreferenceDictionary {

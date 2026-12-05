@@ -7,8 +7,12 @@ NSString *const kM26IconPacksRootPath = @"/Library/HomeGlass9/IconPacks";
 
 @interface M26IconManager ()
 @property (nonatomic, strong) NSCache *imageCache;
+@property (nonatomic, strong) NSCache *generatedImageCache;
 @property (nonatomic, strong) NSMutableSet *missingBundleIDs;
+@property (nonatomic, strong) NSMutableSet *inFlightGeneratedBundleIDs;
+@property (nonatomic, strong) NSMutableSet *failedGeneratedBundleIDs;
 @property (nonatomic, assign) NSUInteger cachedGeneration;
+@property (nonatomic, assign) NSUInteger cacheEpoch;
 @end
 
 @implementation M26IconManager
@@ -31,8 +35,16 @@ NSString *const kM26IconPacksRootPath = @"/Library/HomeGlass9/IconPacks";
         _imageCache.countLimit = 48;
         _imageCache.totalCostLimit = 8 * 1024 * 1024; // ~8 MB
 
+        _generatedImageCache = [[NSCache alloc] init];
+        _generatedImageCache.name = @"com.homeglass9.generatediconcache";
+        _generatedImageCache.countLimit = 64;
+        _generatedImageCache.totalCostLimit = 8 * 1024 * 1024; // ~8 MB
+
         _missingBundleIDs = [[NSMutableSet alloc] init];
+        _inFlightGeneratedBundleIDs = [[NSMutableSet alloc] init];
+        _failedGeneratedBundleIDs = [[NSMutableSet alloc] init];
         _cachedGeneration = NSUIntegerMax;
+        _cacheEpoch = 0;
 
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(handleMemoryWarning:)
@@ -62,8 +74,71 @@ NSString *const kM26IconPacksRootPath = @"/Library/HomeGlass9/IconPacks";
 
 - (void)clearCache {
     [self.imageCache removeAllObjects];
+    [self.generatedImageCache removeAllObjects];
     @synchronized (self.missingBundleIDs) {
         [self.missingBundleIDs removeAllObjects];
+    }
+    @synchronized (self.inFlightGeneratedBundleIDs) {
+        self.cacheEpoch += 1;
+        [self.failedGeneratedBundleIDs removeAllObjects];
+    }
+}
+
+- (nullable UIImage *)cachedGeneratedIconForBundleIdentifier:(NSString *)bundleID {
+    if (![bundleID isKindOfClass:[NSString class]] || bundleID.length == 0) {
+        return nil;
+    }
+    return [self.generatedImageCache objectForKey:bundleID];
+}
+
+- (BOOL)beginGeneratedIconRequestForBundleIdentifier:(NSString *)bundleID
+                                            outEpoch:(nullable NSUInteger *)outEpoch {
+    if (![bundleID isKindOfClass:[NSString class]] || bundleID.length == 0) {
+        return NO;
+    }
+    @synchronized (self.inFlightGeneratedBundleIDs) {
+        if ([self.failedGeneratedBundleIDs containsObject:bundleID]) {
+            return NO;
+        }
+        if ([self.inFlightGeneratedBundleIDs containsObject:bundleID]) {
+            return NO;
+        }
+        [self.inFlightGeneratedBundleIDs addObject:bundleID];
+        if (outEpoch) {
+            *outEpoch = self.cacheEpoch;
+        }
+        return YES;
+    }
+}
+
+- (void)finishGeneratedIconRequestForBundleIdentifier:(NSString *)bundleID
+                                                image:(nullable UIImage *)image
+                                                epoch:(NSUInteger)epoch {
+    if (![bundleID isKindOfClass:[NSString class]] || bundleID.length == 0) {
+        return;
+    }
+    BOOL shouldCache = NO;
+    @synchronized (self.inFlightGeneratedBundleIDs) {
+        [self.inFlightGeneratedBundleIDs removeObject:bundleID];
+        if (epoch != self.cacheEpoch) {
+            return;
+        }
+        if (image) {
+            shouldCache = YES;
+        } else {
+            [self.failedGeneratedBundleIDs addObject:bundleID];
+        }
+    }
+
+    if (shouldCache) {
+        NSUInteger cost = 0;
+        if (image.CGImage) {
+            cost = CGImageGetBytesPerRow(image.CGImage) * CGImageGetHeight(image.CGImage);
+        }
+        if (cost == 0) {
+            cost = 152 * 152 * 4;
+        }
+        [self.generatedImageCache setObject:image forKey:bundleID cost:cost];
     }
 }
 

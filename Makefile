@@ -11,7 +11,8 @@ HomeGlass9_FILES = Tweak.xm \
 	tweak/M26Logger.m \
 	tweak/M26Preferences.m \
 	tweak/M26BlurHelper.m \
-	tweak/M26IconManager.m
+	tweak/M26IconManager.m \
+	tweak/M26IconStyle.m
 
 HomeGlass9_CFLAGS = -fobjc-arc -Wall -Wextra -Wno-unused-parameter -I$(CURDIR)/tweak
 HomeGlass9_FRAMEWORKS = UIKit Foundation CoreGraphics ImageIO QuartzCore
