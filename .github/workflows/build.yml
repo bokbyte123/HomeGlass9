@@ -156,6 +156,8 @@ jobs:
         run: |
           set -o pipefail
           make package FINALPACKAGE=1 2>&1 | tee build.log
+          echo "=== ar t tweak .deb ===" | tee -a build.log
+          for f in packages/*.deb; do echo "$f:"; ar t "$f"; done | tee -a build.log
 
       - name: Tail build.log (on failure)
         if: failure()
@@ -194,10 +196,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Pillow & dpkg
+      - name: Install Pillow, dpkg & binutils
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3 python3-pip curl dpkg ca-certificates
+          sudo apt-get install -y --no-install-recommends python3 python3-pip curl dpkg binutils ca-certificates
           python3 -m pip install --no-cache-dir pillow
 
       - name: Download, resize to 152px, and package SolidGlass.deb
@@ -229,7 +231,19 @@ jobs:
           EOF
 
           mkdir -p packages
-          dpkg-deb --build /tmp/solidglass_deb packages/com.homeglass9.icons.solidglass_0.1.0_iphoneos-arm.deb
+          DEB_OUT="packages/com.homeglass9.icons.solidglass_0.1.0_iphoneos-arm.deb"
+          dpkg-deb -Zgzip -b /tmp/solidglass_deb "$DEB_OUT"
+
+      - name: Verify icon pack .deb uses gzip compression
+        run: |
+          set -euo pipefail
+          DEB_OUT="packages/com.homeglass9.icons.solidglass_0.1.0_iphoneos-arm.deb"
+          echo "=== ar t $DEB_OUT ===" | tee -a build-icons.log
+          ar t "$DEB_OUT" | tee -a build-icons.log
+          if ar t "$DEB_OUT" | grep -qE '\.(zst|xz)$'; then
+            echo "::error::Found unsupported .zst or .xz member in $DEB_OUT" | tee -a build-icons.log
+            exit 1
+          fi
 
       - name: Manual fallback instructions on failure
         if: failure()
