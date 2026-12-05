@@ -1,0 +1,9 @@
+Package: com.mini26home.tweak
+Name: Mini26Home
+Depends: mobilesubstrate, preferenceloader, firmware (>= 9.0), firmware (<< 10.0)
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: iOS 26-inspired Home Screen customization for legacy iOS 9 iPads using lightweight UIVisualEffectView blur.
+Maintainer: Mini26Home Contributors
+Author: Mini26Home Contributors
+Section: Tweaks

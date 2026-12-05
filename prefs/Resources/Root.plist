@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>General</string>
+			<key>footerText</key>
+			<string>Mini26Home v0.1.0 for legacy iOS 9 iPads. Logs: /var/mobile/Library/Logs/Mini26Home.log</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Enable Mini26Home</string>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Appearance Mode</string>
+			<key>footerText</key>
+			<string>Default: UIBlurEffectStyleLight. Dark: UIBlurEffectStyleDark. Clear: Low-alpha transparent layer (saves RAM). Tinted: Color overlay on blur.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>mode</string>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Default</string>
+				<string>Dark</string>
+				<string>Clear</string>
+				<string>Tinted</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>clearVariant</string>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>ClearLight</string>
+				<string>ClearDark</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Dock &amp; Folder Blur</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.85</real>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>backgroundAlpha</string>
+			<key>min</key>
+			<real>0.1</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>20.0</real>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>cornerRadius</string>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>32.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Tinted Mode Color</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<string>#007AFF</string>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>tintPreset</string>
+			<key>label</key>
+			<string>Tint Color</string>
+			<key>validValues</key>
+			<array>
+				<string>#007AFF</string>
+				<string>#5856D6</string>
+				<string>#FF2D55</string>
+				<string>#34C759</string>
+				<string>#FF9500</string>
+				<string>#48484A</string>
+				<string>custom</string>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Ocean Blue (#007AFF)</string>
+				<string>Indigo (#5856D6)</string>
+				<string>Rose (#FF2D55)</string>
+				<string>Emerald (#34C759)</string>
+				<string>Amber (#FF9500)</string>
+				<string>Graphite (#48484A)</string>
+				<string>Custom Hex</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>default</key>
+			<string>#007AFF</string>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>customTintHex</string>
+			<key>label</key>
+			<string>Custom Hex</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Icon Pack</string>
+			<key>footerText</key>
+			<string>Place packs under /Library/Mini26Home/IconPacks/&lt;PackName&gt;/&lt;Theme&gt;/</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>enableIconTheming</string>
+			<key>label</key>
+			<string>Theme App Icons</string>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>default</key>
+			<string>SolidGlass</string>
+			<key>defaults</key>
+			<string>com.mini26home.prefs</string>
+			<key>key</key>
+			<string>iconPackName</string>
+			<key>label</key>
+			<string>Pack Folder</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.mini26home.prefs/ReloadPrefs</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>action</key>
+			<string>respringDevice</string>
+			<key>label</key>
+			<string>Respring SpringBoard</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Mini26Home</string>
+</dict>
+</plist>

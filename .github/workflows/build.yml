@@ -1,0 +1,182 @@
+name: Build Mini26Home (iOS 9 Rootful)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+    inputs:
+      build_icon_pack:
+        description: "Download & resize SolidGlass icon pack into a separate .deb"
+        required: false
+        default: "true"
+        type: string
+
+jobs:
+  build-tweak:
+    name: Build Mini26Home .deb (Ubuntu + Theos + iOS 9 SDK)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ubuntu build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            fakeroot \
+            rsync \
+            curl \
+            unzip \
+            git \
+            perl \
+            libxml2 \
+            libtinfo5 \
+            dpkg \
+            xz-utils \
+            zstd \
+            ca-certificates
+
+      - name: Set up Theos, Linux iOS Toolchain, and iPhoneOS 9.3 SDK
+        run: |
+          set -euo pipefail
+          THEOS_DIR="$HOME/theos"
+          echo "THEOS=$THEOS_DIR" >> "$GITHUB_ENV"
+          echo "$THEOS_DIR/bin" >> "$GITHUB_PATH"
+
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS_DIR"
+
+          mkdir -p "$THEOS_DIR/toolchain/linux/iphone"
+          ARCH="$(uname -m)"
+          echo "Host architecture: $ARCH"
+
+          # Try L1ghtmann's maintained Linux iOS LLVM toolchain, fallback to sbingner's release
+          if curl -fSL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain.tar.xz" -o /tmp/toolchain.tar.xz; then
+            tar -xJf /tmp/toolchain.tar.xz -C "$THEOS_DIR/toolchain/"
+            rm -f /tmp/toolchain.tar.xz
+          elif curl -fSL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-${ARCH}.tar.xz" -o /tmp/toolchain.tar.xz; then
+            tar -xJf /tmp/toolchain.tar.xz -C "$THEOS_DIR/toolchain/"
+            rm -f /tmp/toolchain.tar.xz
+          elif curl -fSL "https://github.com/sbingner/llvm-project/releases/download/v10.0.0-1/linux-${ARCH}.tar.zst" -o /tmp/toolchain.tar.zst; then
+            tar --zstd -xf /tmp/toolchain.tar.zst -C "$THEOS_DIR/toolchain/linux/iphone"
+            rm -f /tmp/toolchain.tar.zst
+          else
+            echo "::error::Failed to download Linux iOS toolchain for Theos."
+            exit 1
+          fi
+
+          # Install iOS 9.3 SDK from theos/sdks
+          git clone --depth=1 https://github.com/theos/sdks.git /tmp/theos-sdks
+          mkdir -p "$THEOS_DIR/sdks"
+          cp -R /tmp/theos-sdks/iPhoneOS9*.sdk "$THEOS_DIR/sdks/" || true
+          rm -rf /tmp/theos-sdks
+
+          echo "=== Installed SDKs ==="
+          ls -la "$THEOS_DIR/sdks"
+          echo "=== Toolchain clang ==="
+          "$THEOS_DIR/toolchain/linux/iphone/bin/clang" --version || true
+
+      - name: Build Mini26Home .deb
+        run: |
+          set -o pipefail
+          make package FINALPACKAGE=1 2>&1 | tee build.log
+
+      - name: Diagnose armv7 / SDK toolchain issues (on failure)
+        if: failure()
+        run: |
+          echo "=== Build failed. Checking build.log for common armv7 / iOS 9 SDK issues ==="
+          if [ -f build.log ]; then
+            tail -n 80 build.log
+            if grep -qiE "invalid arch|unsupported arch|armv7|ld64|tbd" build.log; then
+              echo "::warning::Detected architecture or SDK linker mismatch. Modern toolchains may drop armv7 or v1 .tbd support for iPhoneOS9.3.sdk. Consider pinning an older sbingner/llvm-project toolchain or building on macOS with Xcode 11-13."
+            fi
+          else
+            echo "build.log was not created before failure." > build.log
+          fi
+
+      - name: Upload Mini26Home .deb artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini26home-deb
+          path: packages/*.deb
+          if-no-files-found: warn
+
+      - name: Upload build.log artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini26home-build-log
+          path: build.log
+          if-no-files-found: warn
+
+  build-icon-pack:
+    name: Build SolidGlass Resized Icon Pack .deb (152px)
+    runs-on: ubuntu-22.04
+    if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.build_icon_pack != 'false' }}
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Pillow & dpkg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 python3-pip curl dpkg ca-certificates
+          python3 -m pip install --no-cache-dir pillow
+
+      - name: Download, resize to 152px, and package SolidGlass.deb
+        run: |
+          set -euo pipefail
+          exec > >(tee build-icons.log) 2>&1
+
+          mkdir -p /tmp/solidglass_raw /tmp/solidglass_deb/Library/Mini26Home/IconPacks/SolidGlass /tmp/solidglass_deb/DEBIAN
+          curl -fSL "https://raw.githubusercontent.com/ngkoi/26Home-Icons/main/IconPacks/SolidGlass/SolidGlass.tar.gz" -o /tmp/SolidGlass.tar.gz
+          tar -xzf /tmp/SolidGlass.tar.gz -C /tmp/solidglass_raw
+
+          # Handle both tarball layouts (direct theme dirs or nested SolidGlass/ dir)
+          SRC_DIR="/tmp/solidglass_raw"
+          if [ -d "/tmp/solidglass_raw/SolidGlass" ]; then
+            SRC_DIR="/tmp/solidglass_raw/SolidGlass"
+          fi
+
+          python3 scripts/resize_icons.py --input "$SRC_DIR" --output "/tmp/solidglass_deb/Library/Mini26Home/IconPacks/SolidGlass" --size 152
+
+          cat << 'EOF' > /tmp/solidglass_deb/DEBIAN/control
+          Package: com.mini26home.icons.solidglass
+          Name: Mini26Home SolidGlass Icons (152px)
+          Version: 0.1.0
+          Architecture: iphoneos-arm
+          Description: Downscaled 152px SolidGlass icon pack for Mini26Home on iOS 9 iPads (Credits: MacVerse, pawxed).
+          Maintainer: Mini26Home Contributors
+          Author: MacVerse, pawxed
+          Section: Themes
+          EOF
+
+          mkdir -p packages
+          dpkg-deb --build /tmp/solidglass_deb packages/com.mini26home.icons.solidglass_0.1.0_iphoneos-arm.deb
+
+      - name: Manual fallback instructions on failure
+        if: failure()
+        run: |
+          echo "::warning::Downloading or packaging SolidGlass failed. Download SolidGlass.tar.gz manually, run scripts/resize_icons.py --size 152, and copy to /Library/Mini26Home/IconPacks/SolidGlass/ on your iPad."
+
+      - name: Upload SolidGlass icon pack .deb
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini26home-icons-solidglass-deb
+          path: packages/com.mini26home.icons.solidglass_*.deb
+          if-no-files-found: ignore
+
+      - name: Upload icon build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini26home-icons-build-log
+          path: build-icons.log
+          if-no-files-found: ignore

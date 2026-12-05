@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>enabled</key>
+	<true/>
+	<key>mode</key>
+	<integer>0</integer>
+	<key>clearVariant</key>
+	<integer>0</integer>
+	<key>backgroundAlpha</key>
+	<real>0.85</real>
+	<key>cornerRadius</key>
+	<real>20.0</real>
+	<key>tintPreset</key>
+	<string>#007AFF</string>
+	<key>customTintHex</key>
+	<string>#007AFF</string>
+	<key>enableIconTheming</key>
+	<true/>
+	<key>iconPackName</key>
+	<string>SolidGlass</string>
+</dict>
+</plist>
