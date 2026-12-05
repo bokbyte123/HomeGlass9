@@ -79,10 +79,35 @@ jobs:
           echo "=== Toolchain clang ==="
           "$THEOS_DIR/toolchain/linux/iphone/bin/clang" --version || true
 
+      - name: Diagnose iPhoneOS9.3.sdk before build
+        run: |
+          {
+            echo "=== ls -la \$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system ==="
+            ls -la "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system" || true
+            echo ""
+            echo "=== find \$THEOS/sdks/iPhoneOS9.3.sdk -name 'liblaunch*' ==="
+            find "$THEOS/sdks/iPhoneOS9.3.sdk" -name 'liblaunch*' || true
+            echo ""
+            echo "=== grep -n liblaunch \$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/libSystem.tbd ==="
+            grep -n "liblaunch" "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/libSystem.tbd" || true
+            echo ""
+            echo "=== head -n 25 libSystem.tbd ==="
+            head -n 25 "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/libSystem.tbd" || true
+            echo ""
+            echo "=== head -n 20 sample system .tbd ==="
+            SAMPLE_TBD="$(find "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system" -maxdepth 1 -name '*.tbd' 2>/dev/null | head -n 1 || true)"
+            if [ -n "$SAMPLE_TBD" ]; then
+              echo "File: $SAMPLE_TBD"
+              head -n 20 "$SAMPLE_TBD" || true
+            fi
+            echo ""
+            echo "=== make package output ==="
+          } 2>&1 | tee build.log
+
       - name: Build Mini26Home .deb
         run: |
           set -o pipefail
-          make package FINALPACKAGE=1 2>&1 | tee build.log
+          make package FINALPACKAGE=1 2>&1 | tee -a build.log
 
       - name: Diagnose armv7 / SDK toolchain issues (on failure)
         if: failure()
