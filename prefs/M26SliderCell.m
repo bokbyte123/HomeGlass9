@@ -10,9 +10,9 @@ NSString *const kM26SliderValueFormatPropertyKey = @"m26ValueFormat";
 @end
 
 @interface M26SliderCell ()
-@property (nonatomic, strong) UILabel *titleLabel;
+@property (nonatomic, strong) UILabel *m26TitleLabel;
 @property (nonatomic, strong) UISlider *slider;
-@property (nonatomic, strong) UILabel *valueLabel;
+@property (nonatomic, strong) UILabel *m26ValueLabel;
 @property (nonatomic, copy) NSString *valueFormat;
 @property (nonatomic, assign) BOOL hasLeftTitle;
 @end
@@ -45,25 +45,25 @@ NSString *const kM26SliderValueFormatPropertyKey = @"m26ValueFormat";
 
     self.selectionStyle = UITableViewCellSelectionStyleNone;
 
-    _titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-    _titleLabel.font = [UIFont systemFontOfSize:16.0];
-    _titleLabel.textColor = [UIColor blackColor];
-    _titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-    _titleLabel.hidden = YES;
-    [self.contentView addSubview:_titleLabel];
+    _m26TitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+    _m26TitleLabel.font = [UIFont systemFontOfSize:16.0];
+    _m26TitleLabel.textColor = [UIColor blackColor];
+    _m26TitleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    _m26TitleLabel.hidden = YES;
+    [self.contentView addSubview:_m26TitleLabel];
 
     _slider = [[UISlider alloc] initWithFrame:CGRectZero];
     _slider.continuous = YES;
     [_slider addTarget:self action:@selector(sliderValueChanged:) forControlEvents:UIControlEventValueChanged];
     [self.contentView addSubview:_slider];
 
-    _valueLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-    _valueLabel.font = [UIFont systemFontOfSize:14.0];
-    _valueLabel.textColor = [UIColor colorWithWhite:0.45 alpha:1.0];
-    _valueLabel.textAlignment = NSTextAlignmentRight;
-    _valueLabel.adjustsFontSizeToFitWidth = YES;
-    _valueLabel.minimumScaleFactor = 0.8;
-    [self.contentView addSubview:_valueLabel];
+    _m26ValueLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+    _m26ValueLabel.font = [UIFont systemFontOfSize:14.0];
+    _m26ValueLabel.textColor = [UIColor colorWithWhite:0.45 alpha:1.0];
+    _m26ValueLabel.textAlignment = NSTextAlignmentRight;
+    _m26ValueLabel.adjustsFontSizeToFitWidth = YES;
+    _m26ValueLabel.minimumScaleFactor = 0.8;
+    [self.contentView addSubview:_m26ValueLabel];
 
     _valueFormat = @"%.2f";
 }
@@ -75,8 +75,8 @@ NSString *const kM26SliderValueFormatPropertyKey = @"m26ValueFormat";
 
     NSString *title = [specifier propertyForKey:kM26SliderTitlePropertyKey];
     self.hasLeftTitle = ([title isKindOfClass:[NSString class]] && title.length > 0);
-    self.titleLabel.hidden = !self.hasLeftTitle;
-    self.titleLabel.text = self.hasLeftTitle ? title : nil;
+    self.m26TitleLabel.hidden = !self.hasLeftTitle;
+    self.m26TitleLabel.text = self.hasLeftTitle ? title : nil;
 
     NSString *fmt = [specifier propertyForKey:kM26SliderValueFormatPropertyKey];
     self.valueFormat = ([fmt isKindOfClass:[NSString class]] && fmt.length > 0) ? fmt : @"%.2f";
@@ -109,7 +109,7 @@ NSString *const kM26SliderValueFormatPropertyKey = @"m26ValueFormat";
 
 - (void)updateValueLabelForFloat:(float)val {
     NSString *fmt = self.valueFormat ?: @"%.2f";
-    self.valueLabel.text = [NSString stringWithFormat:fmt, (double)val];
+    self.m26ValueLabel.text = [NSString stringWithFormat:fmt, (double)val];
 }
 
 - (void)sliderValueChanged:(UISlider *)sender {
@@ -137,13 +137,13 @@ NSString *const kM26SliderValueFormatPropertyKey = @"m26ValueFormat";
     CGFloat gap = 10.0;
 
     CGFloat valueX = w - rightPad - valueW;
-    self.valueLabel.frame = CGRectMake(valueX, 0.0, valueW, h);
+    self.m26ValueLabel.frame = CGRectMake(valueX, 0.0, valueW, h);
 
     CGFloat sliderStartX = leftPad;
     if (self.hasLeftTitle) {
-        CGSize fit = [self.titleLabel sizeThatFits:CGSizeMake(w * 0.42, h)];
+        CGSize fit = [self.m26TitleLabel sizeThatFits:CGSizeMake(w * 0.42, h)];
         CGFloat titleW = MIN(MAX(80.0, fit.width), MAX(100.0, w * 0.36));
-        self.titleLabel.frame = CGRectMake(leftPad, 0.0, titleW, h);
+        self.m26TitleLabel.frame = CGRectMake(leftPad, 0.0, titleW, h);
         sliderStartX = leftPad + titleW + gap;
     }
 
