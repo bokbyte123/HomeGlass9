@@ -187,6 +187,10 @@ static NSCache *M26PreviewImageCache(void) {
 }
 
 - (void)setUpPreviewHierarchy {
+    if (_stageView) {
+        return;
+    }
+
     self.selectionStyle = UITableViewCellSelectionStyleNone;
     self.backgroundColor = [UIColor clearColor];
     self.contentView.backgroundColor = [UIColor clearColor];
@@ -308,9 +312,11 @@ static NSCache *M26PreviewImageCache(void) {
     self.statusLabel.frame = CGRectMake(statusX, 14.0, MAX(0.0, stageW - statusX - 14.0), 36.0);
 
     // Bottom section: simulated Dock + 6 icons centered inside
+    CGFloat dockLift = self.currentState[@"dockLift"] ? [self.currentState[@"dockLift"] doubleValue] : 0.0;
+    CGFloat previewLift = MIN(14.0, MAX(0.0, dockLift * 0.45));
     CGFloat dockMarginX = 12.0;
     CGFloat dockH = 74.0;
-    CGFloat dockY = stageH - dockH - 12.0;
+    CGFloat dockY = stageH - dockH - 12.0 - previewLift;
     self.dockHostView.frame = CGRectMake(dockMarginX, dockY, stageW - (dockMarginX * 2.0), dockH);
     self.dockBlurBox.frame = self.dockHostView.bounds;
 
@@ -465,6 +471,16 @@ static NSCache *M26PreviewImageCache(void) {
     CGFloat cornerRadius = state[@"cornerRadius"] ? [state[@"cornerRadius"] doubleValue] : 20.0;
     if (cornerRadius < 0.0) cornerRadius = 0.0;
     if (cornerRadius > 32.0) cornerRadius = 32.0;
+
+    CGFloat dockLift = state[@"dockLift"] ? [state[@"dockLift"] doubleValue] : 0.0;
+    if (dockLift < 0.0) dockLift = 0.0;
+    if (dockLift > 30.0) dockLift = 30.0;
+    if (self.stageView.bounds.size.height > 0.0) {
+        CGFloat previewLift = MIN(14.0, dockLift * 0.45);
+        CGRect df = self.dockHostView.frame;
+        df.origin.y = self.stageView.bounds.size.height - df.size.height - 12.0 - previewLift;
+        self.dockHostView.frame = df;
+    }
 
     NSString *hexKey = [self normalizedHexKeyForState:state];
     UIColor *tintColor = self.lastTintColor ?: [UIColor colorWithRed:0.0 green:0.478 blue:1.0 alpha:1.0];

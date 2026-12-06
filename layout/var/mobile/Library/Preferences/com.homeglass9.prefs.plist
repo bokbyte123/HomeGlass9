@@ -12,6 +12,10 @@
 	<real>0.85</real>
 	<key>cornerRadius</key>
 	<real>20.0</real>
+	<key>dockLift</key>
+	<real>0.0</real>
+	<key>hideDockLabels</key>
+	<false/>
 	<key>tintPreset</key>
 	<string>#007AFF</string>
 	<key>customTintHex</key>

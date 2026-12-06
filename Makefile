@@ -14,7 +14,8 @@ HomeGlass9_FILES = Tweak.xm \
 	tweak/M26IconManager.m \
 	tweak/M26IconStyle.m
 
-HomeGlass9_CFLAGS = -fobjc-arc -Wall -Wextra -Wno-unused-parameter -I$(CURDIR)/tweak
+HG9_BUILD_NUM := $(or $(strip $(HG9_BUILD)),$(strip $(GITHUB_RUN_NUMBER)),local)
+HomeGlass9_CFLAGS = -fobjc-arc -Wall -Wextra -Wno-unused-parameter -I$(CURDIR)/tweak -DHG9_BUILD=$(HG9_BUILD_NUM)
 HomeGlass9_FRAMEWORKS = UIKit Foundation CoreGraphics ImageIO QuartzCore
 
 SUBPROJECTS += prefs

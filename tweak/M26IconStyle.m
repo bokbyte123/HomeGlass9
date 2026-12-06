@@ -10,9 +10,11 @@ static NSString *const kM26GeneratedRoot = @"/var/mobile/Library/HomeGlass9/Gene
 
 #pragma mark - Hàm phụ
 
-// Squircle (superellipse) lấy mẫu 120 điểm. n=2 là elip, n càng lớn càng vuông; ~5 gần icon iOS.
-// Tăng/giảm kSquircleN để chỉnh độ "vuông" của góc cho giống iOS 26 hơn.
-static const double kSquircleN = 5.0;
+// Squircle (superellipse) lấy mẫu 120 điểm. n=2 là elip, n càng lớn càng vuông.
+// n=5.0 gần dáng icon iOS 7 đến iOS 18. Dáng iOS 26 bo tròn hơn: đo từ mặt nạ alpha của bộ icon
+// SolidGlass (77 icon 264px, lấy trung vị) cho n tốt nhất ~4.4 (sai số ~1.4px/264px, so với 3.6px khi n=5).
+// Muốn tròn hơn thì giảm n (4.2), vuông hơn thì tăng n (4.6).
+static const double kSquircleN = 4.4;
 
 static CGPathRef M26CreateSquirclePath(CGRect r) {
     const int N = 120;

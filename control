@@ -1,9 +1,41 @@
 Package: com.homeglass9.tweak
 Name: HomeGlass9
-Depends: mobilesubstrate, preferenceloader, firmware (>= 9.0), firmware (<< 10.0)
 Version: 0.1.0
 Architecture: iphoneos-arm
-Description: Modern rounded Dock & Folder blur and icon styling for iOS 9 iPads.
-Maintainer: HomeGlass9 Contributors
-Author: HomeGlass9 Contributors
+Depends: mobilesubstrate, preferenceloader, firmware (>= 9.0), firmware (<< 10.0)
 Section: Tweaks
+Author: HomeGlass9 Contributors
+Maintainer: HomeGlass9 Contributors
+Description: Rounded Dock & Folder blur and icon styling for iOS 9 iPads.
+ Overview / Giới thiệu:
+ - Lightweight modern rounded Dock and Folder glass look for legacy iOS 9 iPads.
+ - Uses iOS 9 UIVisualEffectView / UIBlurEffect instead of heavy Liquid Glass shaders to stay light on 512 MB RAM devices.
+ .
+ Requirements / Yêu cầu:
+ - Rootful jailbreak on iOS 9.x (firmware >= 9.0, < 10.0), armv7 (32-bit) only.
+ - Targeted at legacy 32-bit iPads (iPad 2, iPad 3, iPad 4, iPad mini 1 per build config). Tested on: iPad running iOS 9.3.5.
+ - Requires MobileSubstrate and PreferenceLoader.
+ - NOT supported: iOS 10+, arm64, rootless, or roothide.
+ .
+ Key Features / Chức năng chính:
+ - Rounded blurred Dock (SBDockView) and open Folder (SBFolderBackgroundView) with shared corner radius (0-32 pt) and opacity (0.10-1.00).
+ - Lightweight translucent rounded UIView for Home Screen folder icons (SBFolderIconBackgroundView).
+ - 4 modes: Default (primary, Light blur), Dark, Clear (ClearLight/ClearDark, no live blur), and Tinted (preset or custom #RRGGBB hex).
+ - Low-memory safeguard: clears icon RAM caches and falls back to Default for the current session on memory warnings.
+ - Optional icon pack support (/Library/HomeGlass9/IconPacks/) with ImageIO downscaling (152px/76px) and capped NSCache.
+ - Live PreferenceLoader settings (no respring needed), Respring button, build stamp, and rotating log at /var/mobile/Library/Logs/HomeGlass9.log.
+ .
+ In Development / Đang phát triển (chưa kiểm chứng trên máy):
+ - Dock Lift slider (0-30 pt) raising the Dock, page dots, and bottom icon row.
+ - Hide app labels inside the Dock only and vertically center Dock icons.
+ - Default-mode lazy Core Graphics icon generation (M26IconStyle) cached in /var/mobile/Library/HomeGlass9/Generated, Clear Icon Cache button, and 30s startup prune.
+ - Fixed Settings live Preview card and right-aligned value sliders (awaiting on-device verification).
+ .
+ Notes / Lưu ý:
+ - Default is the main mode; Dark, Clear, and Tinted have limited app coverage (missing icons keep stock appearance).
+ - May conflict with Snowboard, Anemone, or WinterBoard when "Áp dụng bộ icon" is enabled; disable icon theming in those tweaks.
+ - The SolidGlass icon pack (by MacVerse & pawxed) is packaged and installed separately.
+ .
+ Credits & Source / Nguồn & Ghi nhận:
+ - Independent open-source Objective-C/Logos project inspired by 26Home (ngkoi / dylv), using no external tweak source code.
+ - Icon pack credits: SolidGlass (MacVerse) & Solstice (pawxed) via https://github.com/ngkoi/26Home-Icons.

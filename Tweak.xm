@@ -6,6 +6,17 @@
 #import "tweak/M26IconManager.h"
 #import "tweak/M26IconStyle.h"
 
+#define HG9_STR_HELPER(x) #x
+#define HG9_STR(x) HG9_STR_HELPER(x)
+#ifndef HG9_BUILD
+#define HG9_BUILD local
+#endif
+
+static NSString *M26BuildStampString(void) {
+    return [NSString stringWithFormat:@"v0.1.0 • build #%s (%s %s)",
+            HG9_STR(HG9_BUILD), __DATE__, __TIME__];
+}
+
 // ============================================================================
 // Private iOS 9 SpringBoard interfaces
 // NOTE: Every private class/selector/ivar below MUST be verified on the target
@@ -15,6 +26,20 @@
 // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
 @interface SBDockView : UIView
 - (void)layoutSubviews;
+@end
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
+@interface SBRootFolderView : UIView
+- (void)layoutSubviews;
+- (UIView *)dockView;
+- (UIView *)pageControl;
+@end
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
+@interface SBRootIconListView : UIView
+- (CGFloat)bottomIconInset;
+- (void)setIconsNeedLayout;
+- (void)layoutIconsNow;
 @end
 
 // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
@@ -38,6 +63,13 @@
 - (SBIcon *)icon;
 - (UIImage *)contentsImage;
 - (void)updateImageAnimated:(BOOL)animated;
+@end
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
+@interface SBIconView : UIView
+- (void)layoutSubviews;
+- (void)didMoveToSuperview;
+- (void)setLabelHidden:(BOOL)hidden;
 @end
 
 // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: LSApplicationWorkspace / LSApplicationProxy & SBIconController / SBIconModel
@@ -100,17 +132,71 @@ static NSHashTable *M26ActiveIconImageViews(void) {
     return table;
 }
 
-static const void *kM26BlurContainerAssocKey = &kM26BlurContainerAssocKey;
+static NSHashTable *M26ActiveRootFolderViews(void) {
+    static NSHashTable *table = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        table = [NSHashTable weakObjectsHashTable];
+    });
+    return table;
+}
 
-static void M26SafeSetHiddenForStockSubview(UIView *hostView, NSString *ivarName, BOOL hidden) {
-    if (!hostView || !ivarName) return;
+static NSHashTable *M26ActiveRootIconListViews(void) {
+    static NSHashTable *table = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        table = [NSHashTable weakObjectsHashTable];
+    });
+    return table;
+}
+
+static NSHashTable *M26ActiveIconViews(void) {
+    static NSHashTable *table = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        table = [NSHashTable weakObjectsHashTable];
+    });
+    return table;
+}
+
+static const void *kM26BlurContainerAssocKey = &kM26BlurContainerAssocKey;
+static const void *kM26LastFolderBoundsAssocKey = &kM26LastFolderBoundsAssocKey;
+static const void *kM26BasePageControlYAssocKey = &kM26BasePageControlYAssocKey;
+static const void *kM26LastSetPageControlYAssocKey = &kM26LastSetPageControlYAssocKey;
+
+static UIView *M26SafeKVCView(id target, NSString *ivarName) {
+    if (!target || !ivarName) return nil;
     @try {
-        id stockBg = [hostView valueForKey:ivarName];
-        if ([stockBg isKindOfClass:[UIView class]]) {
-            ((UIView *)stockBg).hidden = hidden;
+        id value = [target valueForKey:ivarName];
+        if ([value isKindOfClass:[UIView class]]) {
+            return (UIView *)value;
         }
     } @catch (NSException *exception) {
         // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: ivar name may differ across iOS 9.0-9.3.6
+    }
+    return nil;
+}
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: SBDockIconListView / SBDockView superview check
+static BOOL M26IsViewInsideDock(UIView *view) {
+    if (!view) return NO;
+    Class dockIconListClass = NSClassFromString(@"SBDockIconListView");
+    Class dockViewClass = NSClassFromString(@"SBDockView");
+    UIView *cursor = view.superview;
+    while (cursor) {
+        if ((dockIconListClass && [cursor isKindOfClass:dockIconListClass]) ||
+            (dockViewClass && [cursor isKindOfClass:dockViewClass])) {
+            return YES;
+        }
+        cursor = cursor.superview;
+    }
+    return NO;
+}
+
+static void M26SafeSetHiddenForStockSubview(UIView *hostView, NSString *ivarName, BOOL hidden) {
+    UIView *stockBg = M26SafeKVCView(hostView, ivarName);
+    if (stockBg) {
+        stockBg.hidden = hidden;
     }
 }
 
@@ -369,17 +455,276 @@ static void M26ApplyBlurToHostView(UIView *hostView,
 %end // M26IconImageHooks
 
 // ============================================================================
+// Hook Group 5: Dock Lift (SBRootFolderView + SBRootIconListView)
+// ============================================================================
+%group M26RootFolderHooks
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
+%hook SBRootFolderView
+
+- (void)layoutSubviews {
+    %orig;
+    [M26ActiveRootFolderViews() addObject:self];
+
+    CGFloat folderH = self.bounds.size.height;
+    if (folderH <= 0.0) {
+        return;
+    }
+
+    M26Preferences *prefs = [M26Preferences sharedPreferences];
+    CGFloat lift = prefs.enabled ? prefs.dockLift : 0.0;
+
+    // 1) Tìm SBDockView an toàn (selector -> KVC -> subviews)
+    UIView *dockView = nil;
+    if ([self respondsToSelector:@selector(dockView)]) {
+        id candidate = [self dockView];
+        if ([candidate isKindOfClass:[UIView class]]) {
+            dockView = (UIView *)candidate;
+        }
+    }
+    if (!dockView) {
+        dockView = M26SafeKVCView(self, @"_dockView");
+    }
+    if (!dockView) {
+        Class dockClass = NSClassFromString(@"SBDockView");
+        if (dockClass) {
+            for (UIView *sub in self.subviews) {
+                if ([sub isKindOfClass:dockClass]) {
+                    dockView = sub;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (dockView && CGAffineTransformIsIdentity(dockView.transform)) {
+        CGRect df = dockView.frame;
+        if (df.size.height > 0.0) {
+            CGFloat normalDockY = folderH - df.size.height;
+            CGFloat targetDockY = normalDockY - lift;
+            if (fabs(df.origin.y - targetDockY) > 0.25) {
+                df.origin.y = targetDockY;
+                dockView.frame = df;
+            }
+        }
+    }
+
+    // 2) Tìm SBIconListPageControl an toàn để nâng theo Dock (không bị Dock đè lên chấm trang)
+    UIView *pageControl = nil;
+    if ([self respondsToSelector:@selector(pageControl)]) {
+        id candidate = [self pageControl];
+        if ([candidate isKindOfClass:[UIView class]]) {
+            pageControl = (UIView *)candidate;
+        }
+    }
+    if (!pageControl) {
+        pageControl = M26SafeKVCView(self, @"_pageControl");
+    }
+    if (!pageControl) {
+        Class pcClass = NSClassFromString(@"SBIconListPageControl");
+        for (UIView *sub in self.subviews) {
+            if ((pcClass && [sub isKindOfClass:pcClass]) || [sub isKindOfClass:[UIPageControl class]]) {
+                pageControl = sub;
+                break;
+            }
+        }
+    }
+
+    NSValue *lastSizeVal = objc_getAssociatedObject(self, kM26LastFolderBoundsAssocKey);
+    CGSize lastSize = lastSizeVal ? [lastSizeVal CGSizeValue] : CGSizeZero;
+    BOOL sizeChanged = !CGSizeEqualToSize(lastSize, self.bounds.size);
+    if (sizeChanged) {
+        objc_setAssociatedObject(self, kM26LastFolderBoundsAssocKey, [NSValue valueWithCGSize:self.bounds.size], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (pageControl) {
+            objc_setAssociatedObject(pageControl, kM26BasePageControlYAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(pageControl, kM26LastSetPageControlYAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+
+    if (pageControl && CGAffineTransformIsIdentity(pageControl.transform)) {
+        CGRect pf = pageControl.frame;
+        NSNumber *baseYNum = objc_getAssociatedObject(pageControl, kM26BasePageControlYAssocKey);
+        NSNumber *lastSetYNum = objc_getAssociatedObject(pageControl, kM26LastSetPageControlYAssocKey);
+        if (!baseYNum || !lastSetYNum || fabs(pf.origin.y - [lastSetYNum doubleValue]) > 0.5) {
+            baseYNum = @(pf.origin.y);
+            objc_setAssociatedObject(pageControl, kM26BasePageControlYAssocKey, baseYNum, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+
+        CGFloat targetPY = [baseYNum doubleValue] - lift;
+        if (fabs(pf.origin.y - targetPY) > 0.25) {
+            pf.origin.y = targetPY;
+            pageControl.frame = pf;
+        }
+        objc_setAssociatedObject(pageControl, kM26LastSetPageControlYAssocKey, @(pf.origin.y), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+}
+
+%end
+
+%end // M26RootFolderHooks
+
+%group M26RootIconListHooks
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
+%hook SBRootIconListView
+
+- (CGFloat)bottomIconInset {
+    [M26ActiveRootIconListViews() addObject:self];
+    CGFloat baseInset = %orig;
+    M26Preferences *prefs = [M26Preferences sharedPreferences];
+    if (!prefs.enabled || prefs.dockLift <= 0.0) {
+        return baseInset;
+    }
+    return baseInset + prefs.dockLift;
+}
+
+%end
+
+%end // M26RootIconListHooks
+
+// ============================================================================
+// Hook Group 6: Hide App Labels ONLY inside Dock + Center Dock Icons (SBIconView)
+// ============================================================================
+static void M26ApplyDockIconLabelAndCentering(SBIconView *iconView) {
+    if (!iconView) return;
+
+    M26Preferences *prefs = [M26Preferences sharedPreferences];
+    BOOL inDock = M26IsViewInsideDock(iconView);
+    BOOL shouldHide = (prefs.enabled && prefs.hideDockLabels && inDock);
+
+    // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: _labelView trên SBIconView
+    UIView *labelView = M26SafeKVCView(iconView, @"_labelView");
+    if (labelView) {
+        labelView.hidden = shouldHide;
+    }
+
+    if (shouldHide) {
+        // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: _iconImageView, _accessoryView, _closeBox trên SBIconView
+        UIView *iconImgView = M26SafeKVCView(iconView, @"_iconImageView");
+        if (!iconImgView) {
+            Class iconImgClass = NSClassFromString(@"SBIconImageView");
+            if (iconImgClass) {
+                for (UIView *sub in iconView.subviews) {
+                    if ([sub isKindOfClass:iconImgClass]) {
+                        iconImgView = sub;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (iconImgView && iconView.bounds.size.height > iconImgView.frame.size.height) {
+            CGFloat dy = floor(CGRectGetMidY(iconView.bounds) - CGRectGetMidY(iconImgView.frame));
+            if (fabs(dy) > 0.5 && fabs(dy) < 28.0) {
+                CGRect imgFrame = iconImgView.frame;
+                imgFrame.origin.y += dy;
+                iconImgView.frame = imgFrame;
+
+                UIView *badgeView = M26SafeKVCView(iconView, @"_accessoryView");
+                if (badgeView) {
+                    CGRect bf = badgeView.frame;
+                    bf.origin.y += dy;
+                    badgeView.frame = bf;
+                }
+
+                UIView *closeBox = M26SafeKVCView(iconView, @"_closeBox");
+                if (closeBox) {
+                    CGRect cf = closeBox.frame;
+                    cf.origin.y += dy;
+                    closeBox.frame = cf;
+                }
+            }
+        }
+    }
+}
+
+%group M26IconViewHooks
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
+%hook SBIconView
+
+- (void)didMoveToSuperview {
+    %orig;
+    [M26ActiveIconViews() addObject:self];
+
+    M26Preferences *prefs = [M26Preferences sharedPreferences];
+    BOOL shouldHide = (prefs.enabled && prefs.hideDockLabels && M26IsViewInsideDock(self));
+    if ([self respondsToSelector:@selector(setLabelHidden:)]) {
+        [self setLabelHidden:shouldHide];
+    }
+    UIView *labelView = M26SafeKVCView(self, @"_labelView");
+    if (labelView) {
+        labelView.hidden = shouldHide;
+    }
+    [self setNeedsLayout];
+}
+
+- (void)layoutSubviews {
+    %orig;
+    [M26ActiveIconViews() addObject:self];
+    M26ApplyDockIconLabelAndCentering(self);
+}
+
+%end
+
+%end // M26IconViewHooks
+
+%group M26IconViewLabelMethodHooks
+
+// CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9
+%hook SBIconView
+
+- (void)setLabelHidden:(BOOL)hidden {
+    M26Preferences *prefs = [M26Preferences sharedPreferences];
+    if (prefs.enabled && prefs.hideDockLabels && M26IsViewInsideDock(self)) {
+        %orig(YES);
+        return;
+    }
+    %orig(hidden);
+}
+
+%end
+
+%end // M26IconViewLabelMethodHooks
+
+// ============================================================================
 // Live Refresh Helper (called when PreferenceLoader posts Darwin notification)
 // ============================================================================
 static void M26RefreshAllSpringBoardViews(void) {
+    M26Preferences *prefs = [M26Preferences sharedPreferences];
+
     for (UIView *dock in [M26ActiveDockViews() allObjects]) {
         [dock setNeedsLayout];
+    }
+    for (UIView *rootFolder in [M26ActiveRootFolderViews() allObjects]) {
+        [rootFolder setNeedsLayout];
+    }
+    for (SBRootIconListView *listView in [M26ActiveRootIconListViews() allObjects]) {
+        // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: setIconsNeedLayout / layoutIconsNow
+        if ([listView respondsToSelector:@selector(setIconsNeedLayout)]) {
+            [listView setIconsNeedLayout];
+        }
+        if ([listView respondsToSelector:@selector(layoutIconsNow)]) {
+            [listView layoutIconsNow];
+        }
+        [listView setNeedsLayout];
     }
     for (UIView *folderBg in [M26ActiveFolderBgViews() allObjects]) {
         [folderBg setNeedsLayout];
     }
     for (UIView *folderIconBg in [M26ActiveFolderIconBgViews() allObjects]) {
         [folderIconBg setNeedsLayout];
+    }
+    for (SBIconView *iconView in [M26ActiveIconViews() allObjects]) {
+        BOOL hide = (prefs.enabled && prefs.hideDockLabels && M26IsViewInsideDock(iconView));
+        if ([iconView respondsToSelector:@selector(setLabelHidden:)]) {
+            [iconView setLabelHidden:hide];
+        }
+        UIView *labelView = M26SafeKVCView(iconView, @"_labelView");
+        if (labelView) {
+            labelView.hidden = hide;
+        }
+        [iconView setNeedsLayout];
     }
     for (SBIconImageView *iconView in [M26ActiveIconImageViews() allObjects]) {
         // CẦN KIỂM TRA BẰNG HEADER DUMP iOS 9: updateImageAnimated:
@@ -499,7 +844,9 @@ static BOOL M26VerifyAndInitHookGroup(NSString *className, SEL requiredSelector,
 
 %ctor {
     @autoreleasepool {
-        M26LogSync(@"HomeGlass9 loaded (v0.1.0, iOS %@)", [[UIDevice currentDevice] systemVersion]);
+        M26LogSync(@"HomeGlass9 loaded (%@, iOS %@)",
+                   M26BuildStampString(),
+                   [[UIDevice currentDevice] systemVersion]);
 
         // Load preferences and prime Darwin notification listener
         [M26Preferences sharedPreferences];
@@ -532,6 +879,22 @@ static BOOL M26VerifyAndInitHookGroup(NSString *className, SEL requiredSelector,
 
         if (M26VerifyAndInitHookGroup(@"SBIconImageView", @selector(contentsImage), "M26IconImageHooks")) {
             %init(M26IconImageHooks);
+        }
+
+        if (M26VerifyAndInitHookGroup(@"SBRootFolderView", @selector(layoutSubviews), "M26RootFolderHooks")) {
+            %init(M26RootFolderHooks);
+        }
+
+        if (M26VerifyAndInitHookGroup(@"SBRootIconListView", @selector(bottomIconInset), "M26RootIconListHooks")) {
+            %init(M26RootIconListHooks);
+        }
+
+        if (M26VerifyAndInitHookGroup(@"SBIconView", @selector(layoutSubviews), "M26IconViewHooks")) {
+            %init(M26IconViewHooks);
+        }
+
+        if (M26VerifyAndInitHookGroup(@"SBIconView", @selector(setLabelHidden:), "M26IconViewLabelMethodHooks")) {
+            %init(M26IconViewLabelMethodHooks);
         }
 
         M26ScheduleStartupCachePrune();

@@ -27,6 +27,8 @@ typedef NS_ENUM(NSInteger, M26ClearVariant) {
 @property (nonatomic, assign, readonly) M26ClearVariant clearVariant;
 @property (nonatomic, assign, readonly) CGFloat backgroundAlpha;
 @property (nonatomic, assign, readonly) CGFloat cornerRadius;
+@property (nonatomic, assign, readonly) CGFloat dockLift;
+@property (nonatomic, assign, readonly) BOOL hideDockLabels;
 @property (nonatomic, copy, readonly) NSString *tintPreset;
 @property (nonatomic, copy, readonly) NSString *customTintHex;
 @property (nonatomic, strong, readonly) UIColor *resolvedTintColor;

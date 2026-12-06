@@ -13,6 +13,8 @@ NSString *const kM26PrefsDidReloadLocalNotification = @"M26PreferencesDidReloadL
 @property (nonatomic, assign, readwrite) M26ClearVariant clearVariant;
 @property (nonatomic, assign, readwrite) CGFloat backgroundAlpha;
 @property (nonatomic, assign, readwrite) CGFloat cornerRadius;
+@property (nonatomic, assign, readwrite) CGFloat dockLift;
+@property (nonatomic, assign, readwrite) BOOL hideDockLabels;
 @property (nonatomic, copy, readwrite) NSString *tintPreset;
 @property (nonatomic, copy, readwrite) NSString *customTintHex;
 @property (nonatomic, strong, readwrite) UIColor *resolvedTintColor;
@@ -166,6 +168,14 @@ static void M26DarwinReloadCallback(CFNotificationCenterRef center,
     if (radiusVal > 36.0) radiusVal = 36.0;
     self.cornerRadius = radiusVal;
 
+    CGFloat liftVal = dict[@"dockLift"] ? [dict[@"dockLift"] doubleValue] : 0.0;
+    if (liftVal < 0.0) liftVal = 0.0;
+    if (liftVal > 30.0) liftVal = 30.0;
+    self.dockLift = liftVal;
+
+    id hideLabelsVal = dict[@"hideDockLabels"];
+    self.hideDockLabels = hideLabelsVal ? [hideLabelsVal boolValue] : NO;
+
     NSString *preset = [dict[@"tintPreset"] isKindOfClass:[NSString class]] ? dict[@"tintPreset"] : @"#007AFF";
     self.tintPreset = preset;
 
@@ -187,12 +197,14 @@ static void M26DarwinReloadCallback(CFNotificationCenterRef center,
 
     self.generation += 1;
 
-    M26Log(@"Preferences reloaded (gen=%lu, enabled=%d, mode=%ld, alpha=%.2f, radius=%.1f, icons=%d, pack=%@)",
+    M26Log(@"Preferences reloaded (gen=%lu, enabled=%d, mode=%ld, alpha=%.2f, radius=%.1f, dockLift=%.1f, hideDockLabels=%d, icons=%d, pack=%@)",
            (unsigned long)self.generation,
            self.enabled,
            (long)self.mode,
            (double)self.backgroundAlpha,
            (double)self.cornerRadius,
+           (double)self.dockLift,
+           self.hideDockLabels,
            self.enableIconTheming,
            self.iconPackName);
     M26LogPerf(@"M26Preferences.reload", t0);

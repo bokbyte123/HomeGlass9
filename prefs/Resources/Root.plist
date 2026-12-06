@@ -12,7 +12,7 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSTableCell</string>
+			<string>PSStaticTextCell</string>
 			<key>cellClass</key>
 			<string>M26PreviewCell</string>
 			<key>id</key>
@@ -26,8 +26,6 @@
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>Chung</string>
-			<key>footerText</key>
-			<string>HomeGlass9 v0.1.0 dành cho iPad iOS 9. Log: /var/mobile/Library/Logs/HomeGlass9.log</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -113,13 +111,62 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
+			<string>Dock</string>
+			<key>footerText</key>
+			<string>Nâng toàn bộ thanh Dock lên (0 – 30 pt) và ẩn tên ứng dụng chỉ trong Dock (áp dụng ngay).</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>cellClass</key>
+			<string>M26SliderCell</string>
+			<key>m26SliderTitle</key>
+			<string>Nâng Dock lên</string>
+			<key>m26ValueFormat</key>
+			<string>%.1f pt</string>
+			<key>default</key>
+			<real>0.0</real>
+			<key>defaults</key>
+			<string>com.homeglass9.prefs</string>
+			<key>key</key>
+			<string>dockLift</string>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>30.0</real>
+			<key>PostNotification</key>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.homeglass9.prefs</string>
+			<key>key</key>
+			<string>hideDockLabels</string>
+			<key>label</key>
+			<string>Ẩn tên app trong Dock</string>
+			<key>PostNotification</key>
+			<string>com.homeglass9.prefs/ReloadPrefs</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
 			<string>Độ đậm nền (0.10 – 1.00)</string>
 			<key>footerText</key>
 			<string>Chỉnh độ mờ đục của lớp nền Dock &amp; Thư mục; giá trị càng cao nền càng rõ.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSStaticTextCell</string>
+			<key>cellClass</key>
+			<string>M26SliderCell</string>
+			<key>m26ValueFormat</key>
+			<string>%.2f</string>
 			<key>default</key>
 			<real>0.85</real>
 			<key>defaults</key>
@@ -130,10 +177,6 @@
 			<real>0.1</real>
 			<key>max</key>
 			<real>1.0</real>
-			<key>showValue</key>
-			<true/>
-			<key>isContinuous</key>
-			<true/>
 			<key>PostNotification</key>
 			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
@@ -148,7 +191,11 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSStaticTextCell</string>
+			<key>cellClass</key>
+			<string>M26SliderCell</string>
+			<key>m26ValueFormat</key>
+			<string>%.1f pt</string>
 			<key>default</key>
 			<real>20.0</real>
 			<key>defaults</key>
@@ -159,10 +206,6 @@
 			<real>0.0</real>
 			<key>max</key>
 			<real>32.0</real>
-			<key>showValue</key>
-			<true/>
-			<key>isContinuous</key>
-			<true/>
 			<key>PostNotification</key>
 			<string>com.homeglass9.prefs/ReloadPrefs</string>
 		</dict>
@@ -294,6 +337,14 @@
 			<string>respringDevice</string>
 			<key>label</key>
 			<string>Khởi động lại SpringBoard (Respring)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>id</key>
+			<string>M26BuildFooterGroup</string>
+			<key>footerText</key>
+			<string>HomeGlass9 v0.1.0</string>
 		</dict>
 	</array>
 	<key>title</key>

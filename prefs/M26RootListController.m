@@ -13,6 +13,17 @@ static NSString *const kM26PrefsDomain = @"com.homeglass9.prefs";
 static NSString *const kM26PrefsReloadNotification = @"com.homeglass9.prefs/ReloadPrefs";
 static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/ClearIconCache";
 
+#define HG9_STR_HELPER(x) #x
+#define HG9_STR(x) HG9_STR_HELPER(x)
+#ifndef HG9_BUILD
+#define HG9_BUILD local
+#endif
+
+static NSString *M26PrefsBuildStampString(void) {
+    return [NSString stringWithFormat:@"v0.1.0 • build #%s (%s %s)",
+            HG9_STR(HG9_BUILD), __DATE__, __TIME__];
+}
+
 @interface PSListController (M26Compat)
 - (UITableView *)table;
 - (PSSpecifier *)specifierForID:(NSString *)specifierID;
@@ -21,6 +32,7 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
 - (void)removeSpecifier:(PSSpecifier *)specifier animated:(BOOL)animated;
 - (void)reloadSpecifier:(PSSpecifier *)specifier animated:(BOOL)animated;
 - (void)reloadSpecifierID:(NSString *)specifierID animated:(BOOL)animated;
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath;
 @end
 
 @interface PSTableCell (M26TextFieldCompat)
@@ -31,6 +43,9 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
 @property (nonatomic, strong) NSMutableDictionary *livePrefs;
 @property (nonatomic, strong) PSSpecifier *clearVariantSpecifier;
 @property (nonatomic, strong) UIColor *lastValidTintColor;
+@property (nonatomic, strong) UIColor *lastValidCustomHexColor;
+@property (nonatomic, strong) UIView *customHexAccessoryContainer;
+@property (nonatomic, strong) UIView *customHexSwatchView;
 @end
 
 @implementation M26RootListController
@@ -39,6 +54,7 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
     self = [super init];
     if (self) {
         _lastValidTintColor = [UIColor colorWithRed:0.0 green:0.478 blue:1.0 alpha:1.0];
+        _lastValidCustomHexColor = _lastValidTintColor;
         _livePrefs = [self loadLivePrefsFromDisk];
     }
     return self;
@@ -63,6 +79,8 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
         @"clearVariant": @0,
         @"backgroundAlpha": @0.85,
         @"cornerRadius": @20.0,
+        @"dockLift": @0.0,
+        @"hideDockLabels": @NO,
         @"tintPreset": @"#007AFF",
         @"customTintHex": @"#007AFF",
         @"enableIconTheming": @YES,
@@ -114,12 +132,41 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
 - (UIColor *)refreshResolvedTintColorFromLivePrefs {
     NSString *preset = [self.livePrefs[@"tintPreset"] isKindOfClass:[NSString class]] ? self.livePrefs[@"tintPreset"] : @"#007AFF";
     NSString *customHex = [self.livePrefs[@"customTintHex"] isKindOfClass:[NSString class]] ? self.livePrefs[@"customTintHex"] : @"#007AFF";
+
+    UIColor *parsedCustom = [self parseStrictHexColor:customHex];
+    if (parsedCustom) {
+        self.lastValidCustomHexColor = parsedCustom;
+    }
+
     NSString *effective = [preset isEqualToString:@"custom"] ? customHex : preset;
     UIColor *parsed = [self parseStrictHexColor:effective];
     if (parsed) {
         self.lastValidTintColor = parsed;
     }
     return self.lastValidTintColor ?: [UIColor colorWithRed:0.0 green:0.478 blue:1.0 alpha:1.0];
+}
+
+- (UIView *)ensureCustomHexAccessoryContainer {
+    if (!self.customHexAccessoryContainer) {
+        // Width 41pt with 20x20 swatch at x=0 aligns right edge at cellWidth-41pt, matching M26TintColorCell
+        UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 41.0, 24.0)];
+        container.backgroundColor = [UIColor clearColor];
+        container.userInteractionEnabled = NO;
+
+        UIView *swatch = [[UIView alloc] initWithFrame:CGRectMake(0.0, 2.0, 20.0, 20.0)];
+        swatch.layer.cornerRadius = 5.0;
+        swatch.layer.borderWidth = 0.5;
+        swatch.layer.borderColor = [UIColor colorWithWhite:0.0 alpha:0.22].CGColor;
+        swatch.clipsToBounds = YES;
+        swatch.userInteractionEnabled = NO;
+        swatch.backgroundColor = self.lastValidCustomHexColor ?: [UIColor colorWithRed:0.0 green:0.478 blue:1.0 alpha:1.0];
+        [container addSubview:swatch];
+
+        self.customHexSwatchView = swatch;
+        self.customHexAccessoryContainer = container;
+    }
+    self.customHexSwatchView.backgroundColor = self.lastValidCustomHexColor ?: self.lastValidTintColor;
+    return self.customHexAccessoryContainer;
 }
 
 - (void)syncSpecifiersMetadata {
@@ -142,13 +189,21 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
         self.livePrefs = [self loadLivePrefsFromDisk];
 
         PSSpecifier *foundClearSpec = nil;
+        PSSpecifier *footerGroupSpec = nil;
         for (PSSpecifier *spec in loaded) {
             if ([spec.identifier isEqualToString:@"M26ClearVariant"]) {
                 foundClearSpec = spec;
-                break;
+            } else if ([spec.identifier isEqualToString:@"M26BuildFooterGroup"]) {
+                footerGroupSpec = spec;
             }
         }
         self.clearVariantSpecifier = foundClearSpec;
+
+        if (footerGroupSpec) {
+            NSString *footer = [NSString stringWithFormat:@"HomeGlass9 %@\nLog: /var/mobile/Library/Logs/HomeGlass9.log",
+                                M26PrefsBuildStampString()];
+            [footerGroupSpec setProperty:footer forKey:@"footerText"];
+        }
 
         NSInteger mode = [self.livePrefs[@"mode"] integerValue];
         if (mode != 2 && foundClearSpec) {
@@ -204,6 +259,12 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
             [(M26PreviewCell *)cell applyPreviewState:self.livePrefs];
         } else if ([cell isKindOfClass:[M26TintColorCell class]]) {
             [(M26TintColorCell *)cell updateSwatchColor:self.lastValidTintColor];
+        } else if ([cell isKindOfClass:[PSTableCell class]]) {
+            PSSpecifier *spec = [(PSTableCell *)cell specifier];
+            if ([spec.identifier isEqualToString:@"M26CustomTintHex"] ||
+                [[spec propertyForKey:@"key"] isEqualToString:@"customTintHex"]) {
+                cell.accessoryView = [self ensureCustomHexAccessoryContainer];
+            }
         }
     }
 }
@@ -229,6 +290,21 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
     [self.view endEditing:YES];
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+    if ([[PSListController class] instancesRespondToSelector:@selector(tableView:willDisplayCell:forRowAtIndexPath:)]) {
+        [super tableView:tableView willDisplayCell:cell forRowAtIndexPath:indexPath];
+    }
+    if ([cell isKindOfClass:[PSTableCell class]]) {
+        PSSpecifier *spec = [(PSTableCell *)cell specifier];
+        if ([spec.identifier isEqualToString:@"M26CustomTintHex"] ||
+            [[spec propertyForKey:@"key"] isEqualToString:@"customTintHex"]) {
+            cell.accessoryView = [self ensureCustomHexAccessoryContainer];
+        } else if (cell.accessoryView == self.customHexAccessoryContainer) {
+            cell.accessoryView = nil;
+        }
+    }
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -296,7 +372,7 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
                 cleaned = [@"#" stringByAppendingString:cleaned];
             }
             self.livePrefs[key] = cleaned;
-            self.lastValidTintColor = parsed;
+            self.lastValidCustomHexColor = parsed;
             [self persistPreferenceValue:cleaned forKey:key notification:[specifier propertyForKey:@"PostNotification"]];
         } else {
             // Retain last valid color if invalid hex is committed; do not crash or overwrite live preview color
@@ -355,7 +431,7 @@ static NSString *const kM26ClearIconCacheNotification = @"com.homeglass9.prefs/C
     }
 
     self.livePrefs[@"customTintHex"] = cleaned;
-    self.lastValidTintColor = parsed;
+    self.lastValidCustomHexColor = parsed;
     [self persistPreferenceValue:cleaned forKey:@"customTintHex" notification:[specifier propertyForKey:@"PostNotification"]];
     [self updateVisiblePreviewAndSwatch];
 }
